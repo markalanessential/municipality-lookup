@@ -76,12 +76,19 @@ button.sec,.btn.sec{
 button.sec:hover,.btn.sec:hover{background:var(--accent-soft)}
 .chips{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;font-size:.85rem;color:var(--mut);align-items:center}
 .chips > span:first-child{font-weight:500}
-.chip{
-  background:#fff;border:1px solid var(--line);border-radius:999px;
-  padding:6px 12px;cursor:pointer;color:#334155;font-weight:500;
+.chip,button.chip{
+  background:#fff;border:1.5px solid var(--line);border-radius:999px;
+  padding:6px 12px;cursor:pointer;color:#334155;font:500 .85rem/1.4 Inter,system-ui,sans-serif;
+  box-shadow:none;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
   transition:background .15s,border-color .15s,color .15s;
 }
-.chip:hover{background:var(--accent-soft);border-color:#b7d5d6;color:var(--accent-dark)}
+.chip:hover,button.chip:hover{background:var(--accent-soft);border-color:#b7d5d6;color:var(--accent-dark);transform:none}
+.chips-clear{
+  width:26px;height:26px;padding:0;margin-left:2px;border:0;border-radius:50%;
+  background:transparent;color:#7b8594;font:600 18px/1 Inter,system-ui,sans-serif;
+  box-shadow:none;display:inline-flex;align-items:center;justify-content:center;
+}
+.chips-clear:hover{background:#eef3f4;color:var(--ink);transform:none}
 .hide{display:none!important}
 .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#6b7789;font-weight:700}
 .answer{margin-top:6px}
@@ -165,13 +172,7 @@ footer a{color:var(--accent-dark)}
       <input id="q" type="text" inputmode="text" placeholder="Enter a street address, city, and ZIP" aria-label="Address" autofocus>
       <button id="go" type="submit">Look up</button>
     </form>
-    <div class="chips"><span>Try:</span>
-      <span class="chip" data-a="105 N Main St, North Syracuse NY 13212">N. Syracuse village (Clay)</span>
-      <span class="chip" data-a="600 S Bay Rd, North Syracuse NY 13212">Village hall (Cicero)</span>
-      <span class="chip" data-a="4600 W Genesee St, Syracuse NY 13219">Syracuse mailing, Camillus</span>
-      <span class="chip" data-a="310 Oswego St, Liverpool NY 13088">Liverpool</span>
-    </div>
-    <div id="recent" class="chips hide"></div>
+    <div id="recent" class="chips hide" hidden></div>
   </div>
 
   <div id="empty" class="card empty">
@@ -233,10 +234,19 @@ async function copy(text,btn){
   try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}
   toast(btn,'Copied \u2713');
 }
+const RECENT_KEY='muniLookupRecent';
+function loadRecents(){
+  try{const r=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');return Array.isArray(r)?r.filter(x=>typeof x==='string'&&x.trim()): []}
+  catch(e){return []}
+}
 function recents(){
-  const r=JSON.parse(localStorage.getItem('recent')||'[]');const el=$('recent');
-  if(!r.length){el.classList.add('hide');return}
-  el.classList.remove('hide');el.innerHTML='<span>Recent:</span>'+r.map(a=>`<span class="chip" data-a="${esc(a)}">${esc(a.length>34?a.slice(0,34)+'\u2026':a)}</span>`).join('');
+  const r=loadRecents().slice(0,2);const el=$('recent');
+  if(!r.length){el.classList.add('hide');el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;el.classList.remove('hide');
+  el.innerHTML='<span>Recent:</span>'+r.map(a=>{
+    const label=a.length>40?a.slice(0,40)+'\u2026':a;
+    return `<button type="button" class="chip" data-a="${esc(a)}" title="${esc(a)}">${esc(label)}</button>`;
+  }).join('')+'<button type="button" class="chips-clear" id="clearRecent" aria-label="Clear recent addresses" title="Clear">\u00d7</button>';
 }
 function money(n){return n==null?'\u2014':'$'+Number(n).toLocaleString()}
 function cell(label,value){
@@ -312,14 +322,17 @@ async function run(addr){
     const j=await r.json();
     if(!r.ok)throw new Error(typeof j.detail==='string'?j.detail:(j.detail?JSON.stringify(j.detail):'Lookup failed'));
     render(j);
-    const rc=JSON.parse(localStorage.getItem('recent')||'[]').filter(x=>x!==addr);rc.unshift(addr);localStorage.setItem('recent',JSON.stringify(rc.slice(0,5)));recents();
+    const rc=loadRecents().filter(x=>x.toLowerCase()!==addr.toLowerCase());rc.unshift(addr);localStorage.setItem(RECENT_KEY,JSON.stringify(rc.slice(0,2)));recents();
   }catch(e){
     $('res').classList.add('hide');$('skel').classList.add('hide');$('err').classList.remove('hide');
     $('err').innerHTML=`<div class="icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h2>We couldn’t look that up</h2><p>${esc(e.message)}</p></div>`;
   }finally{go.disabled=false;go.textContent='Look up';$('skel').classList.add('hide')}
 }
 $('f').addEventListener('submit',e=>{e.preventDefault();run($('q').value)});
-document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c&&c.dataset.a){run(c.dataset.a);window.scrollTo({top:0,behavior:'smooth'})}});
+document.addEventListener('click',e=>{
+  if(e.target.closest('#clearRecent,.chips-clear')){e.preventDefault();localStorage.removeItem(RECENT_KEY);recents();return}
+  const c=e.target.closest('.chip');if(c&&c.dataset.a){run(c.dataset.a);window.scrollTo({top:0,behavior:'smooth'})}
+});
 recents();
 if(location.hash.length>1)run(decodeURIComponent(location.hash.slice(1)));
 </script>
