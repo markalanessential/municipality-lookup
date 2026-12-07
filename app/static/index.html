@@ -5,7 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Municipality Lookup</title>
 <meta name="description" content="Find the legal town, city, or village for any New York address.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230D7377'/%3E%3Cpath d='M16 7.5c-3.3 0-6 2.6-6 5.8 0 4.3 6 11.2 6 11.2s6-6.9 6-11.2c0-3.2-2.7-5.8-6-5.8zm0 7.8a2 2 0 1 1 0-4 2 2 0 0 1 0 4z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/icons/favicon-16.png">
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d7377">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Muni Lookup">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -32,11 +42,9 @@ header{padding:28px 0 8px}
 .brand{display:flex;align-items:flex-start;gap:14px}
 .logo{
   width:44px;height:44px;border-radius:12px;flex:none;
-  background:var(--accent); color:#fff;
-  display:grid;place-items:center;
+  display:block;object-fit:cover;background:var(--accent);
   box-shadow:0 6px 16px rgba(13,115,119,.28);
 }
-.logo svg{width:22px;height:22px}
 h1{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:var(--ink)}
 .subhead{margin:4px 0 0;color:var(--mut);font-size:.98rem;font-weight:400;max-width:36em}
 main{padding:20px 0 48px}
@@ -143,9 +151,7 @@ footer a{color:var(--accent-dark)}
 <header>
   <div class="wrap">
     <div class="brand">
-      <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="9.8" r="2.2" fill="#fff"/></svg>
-      </div>
+      <img class="logo" src="/static/icons/logo.svg" width="44" height="44" alt="">
       <div>
         <h1>Municipality Lookup</h1>
         <p class="subhead">Find the legal town, city, or village for any NY address</p>
