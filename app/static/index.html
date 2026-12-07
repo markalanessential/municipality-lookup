@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Municipality Lookup</title>
+<meta name="description" content="Find the legal town, city, or village for any New York address.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230D7377'/%3E%3Cpath d='M16 7.5c-3.3 0-6 2.6-6 5.8 0 4.3 6 11.2 6 11.2s6-6.9 6-11.2c0-3.2-2.7-5.8-6-5.8zm0 7.8a2 2 0 1 1 0-4 2 2 0 0 1 0 4z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0f172a; --mut:#5b6578; --line:#e6eef0; --bg:#f5f9fa; --card:#fff;
+  --accent:#0d7377; --accent-dark:#0a5c5f; --accent-soft:#e6f5f5; --accent-ring:rgba(13,115,119,.22);
+  --ok:#067647; --okbg:#ecfdf3; --okbd:#abefc6;
+  --warn:#93370d; --warnbg:#fffaeb; --warnbd:#fedf89;
+  --bad:#b42318; --badbg:#fef3f2; --badbd:#fecdca;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 10px 28px rgba(15,23,42,.07);
+  --r:20px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+  color:var(--ink); background:var(--bg);
+  min-height:100vh;
+  background-image:radial-gradient(1200px 420px at 50% -80px, rgba(13,115,119,.10), transparent 70%);
+}
+.wrap{max-width:800px;margin:0 auto;padding:0 20px}
+header{padding:28px 0 8px}
+.brand{display:flex;align-items:flex-start;gap:14px}
+.logo{
+  width:44px;height:44px;border-radius:12px;flex:none;
+  background:var(--accent); color:#fff;
+  display:grid;place-items:center;
+  box-shadow:0 6px 16px rgba(13,115,119,.28);
+}
+.logo svg{width:22px;height:22px}
+h1{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:var(--ink)}
+.subhead{margin:4px 0 0;color:var(--mut);font-size:.98rem;font-weight:400;max-width:36em}
+main{padding:20px 0 48px}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+  box-shadow:var(--shadow); padding:22px; margin-bottom:16px;
+}
+.search-card{padding:18px}
+form{display:flex;gap:10px;align-items:stretch}
+input[type=text]{
+  flex:1;min-width:0;font:inherit;font-size:1.05rem;font-weight:500;
+  padding:16px 18px;border:1.5px solid #d5e0e3;border-radius:14px;outline:none;
+  background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s;
+}
+input[type=text]::placeholder{color:#8b95a5;font-weight:400}
+input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-ring)}
+button,.btn{
+  font:inherit;font-weight:600;border:0;border-radius:14px;padding:14px 22px;
+  background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  text-align:center;transition:background .15s,transform .1s;white-space:nowrap;
+}
+button:hover,.btn:hover{background:var(--accent-dark)}
+button:active,.btn:active{transform:translateY(1px)}
+button:disabled{opacity:.75;cursor:progress}
+button.sec,.btn.sec{
+  background:#fff;color:var(--accent-dark);border:1.5px solid #c5d9db;
+}
+button.sec:hover,.btn.sec:hover{background:var(--accent-soft)}
+.chips{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;font-size:.85rem;color:var(--mut);align-items:center}
+.chips > span:first-child{font-weight:500}
+.chip{
+  background:#fff;border:1px solid var(--line);border-radius:999px;
+  padding:6px 12px;cursor:pointer;color:#334155;font-weight:500;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.chip:hover{background:var(--accent-soft);border-color:#b7d5d6;color:var(--accent-dark)}
+.hide{display:none!important}
+.lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#6b7789;font-weight:700}
+.answer{margin-top:6px}
+.big{font-size:2.15rem;font-weight:800;letter-spacing:-.035em;line-height:1.12;margin:2px 0 6px;color:var(--ink)}
+.county-line{color:var(--mut);font-size:1.05rem;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.pill{border-radius:999px;padding:6px 12px;font-weight:600;font-size:.88rem;border:1px solid}
+.pill.yes{background:var(--okbg);color:var(--ok);border-color:var(--okbd)}
+.pill.no{background:#f1f5f9;color:#475467;border-color:#e2e8f0}
+.pill.vil{background:var(--accent-soft);color:var(--accent-dark);border-color:#b7d5d6}
+.copy{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+.grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;
+}
+.cell{
+  background:#f7fbfb;border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0;
+}
+.cell .lbl{margin-bottom:4px}
+.cell .val{font-weight:600;font-size:.95rem;word-break:break-word;color:var(--ink)}
+.warn{background:var(--warnbg);border:1px solid var(--warnbd);color:var(--warn);border-radius:14px;padding:12px 14px;font-size:.92rem;margin-top:14px}
+.warn ul{margin:0;padding-left:18px}
+.err{
+  background:var(--card);border:1px solid var(--badbd);border-radius:var(--r);
+  box-shadow:var(--shadow);padding:22px;color:var(--bad);
+  display:flex;gap:14px;align-items:flex-start;
+}
+.err .icon{width:40px;height:40px;border-radius:12px;background:var(--badbg);display:grid;place-items:center;flex:none}
+.err h2{margin:0 0 4px;font-size:1.05rem;color:var(--ink)}
+.err p{margin:0;color:#7a3a36;font-size:.95rem}
+.empty{
+  text-align:center;padding:36px 16px 28px;color:var(--mut);
+}
+.empty .mark{
+  width:64px;height:64px;border-radius:20px;margin:0 auto 14px;
+  background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;
+}
+.empty h2{margin:0 0 6px;color:var(--ink);font-size:1.15rem;font-weight:700;letter-spacing:-.02em}
+.empty p{margin:0 auto;max-width:28em;font-size:.95rem}
+.chk{font-size:.9rem;display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+.dot{width:18px;height:18px;border-radius:50%;flex:none;margin-top:2px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700}
+.dot.ok{background:#12b76a}.dot.bad{background:#f79009}
+.meta{font-size:.8rem;color:var(--mut);margin-top:14px;padding-top:12px;border-top:1px solid var(--line);line-height:1.5}
+.note{font-size:.85rem;color:var(--mut);margin-top:10px}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid #fff5;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.skel{padding:22px}
+.bar{height:12px;border-radius:8px;background:linear-gradient(90deg,#eef3f4 25%,#e2ecec 37%,#eef3f4 63%);background-size:400% 100%;animation:sh 1.2s ease infinite;margin:10px 0}
+.bar.lg{height:28px;width:62%}
+.bar.md{width:40%}
+.bar.sm{width:78%;height:10px}
+@keyframes sh{0%{background-position:100% 0}100%{background-position:0 0}}
+footer{font-size:.78rem;color:#7b8594;text-align:center;padding:8px 20px 36px;max-width:800px;margin:0 auto;line-height:1.55}
+footer a{color:var(--accent-dark)}
+@media(max-width:600px){
+  .wrap{padding:0 16px}
+  header{padding:20px 0 4px}
+  h1{font-size:1.35rem}
+  .big{font-size:1.7rem}
+  form{flex-direction:column}
+  button[type=submit]{width:100%;padding:15px}
+  .grid{grid-template-columns:1fr}
+  .logo{width:40px;height:40px;border-radius:11px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="9.8" r="2.2" fill="#fff"/></svg>
+      </div>
+      <div>
+        <h1>Municipality Lookup</h1>
+        <p class="subhead">Find the legal town, city, or village for any NY address</p>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="card search-card">
+    <form id="f" autocomplete="off">
+      <input id="q" type="text" inputmode="text" placeholder="Enter a street address, city, and ZIP" aria-label="Address" autofocus>
+      <button id="go" type="submit">Look up</button>
+    </form>
+    <div class="chips"><span>Try:</span>
+      <span class="chip" data-a="105 N Main St, North Syracuse NY 13212">N. Syracuse village (Clay)</span>
+      <span class="chip" data-a="600 S Bay Rd, North Syracuse NY 13212">Village hall (Cicero)</span>
+      <span class="chip" data-a="4600 W Genesee St, Syracuse NY 13219">Syracuse mailing, Camillus</span>
+      <span class="chip" data-a="310 Oswego St, Liverpool NY 13088">Liverpool</span>
+    </div>
+    <div id="recent" class="chips hide"></div>
+  </div>
+
+  <div id="empty" class="card empty">
+    <div class="mark" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="9.8" r="2.2" fill="currentColor"/></svg>
+    </div>
+    <h2>Enter a New York address</h2>
+    <p>We’ll look up the legal municipality to write on a death certificate &mdash; the town or city, and whether it’s inside a village, not just the postal city.</p>
+  </div>
+
+  <div id="skel" class="card skel hide" aria-live="polite" aria-label="Looking up address">
+    <div class="bar lg"></div>
+    <div class="bar md"></div>
+    <div class="bar sm"></div>
+    <div class="bar sm"></div>
+  </div>
+
+  <div id="err" class="err hide" role="alert"></div>
+
+  <div id="res" class="hide">
+    <div class="card">
+      <div class="lbl">Write on the death certificate</div>
+      <div class="answer">
+        <div id="muni" class="big"></div>
+        <div id="county" class="county-line"></div>
+      </div>
+      <div class="row" id="pills"></div>
+      <div class="copy">
+        <button id="cp1" type="button">Copy answer</button>
+        <button id="cp2" type="button" class="sec">Copy as lines</button>
+      </div>
+      <div id="warn" class="warn hide"></div>
+      <div class="lbl" style="margin-top:22px">Cross-checks</div>
+      <div id="checks"></div>
+      <div class="meta" id="meta"></div>
+    </div>
+
+    <div class="card" id="detailsCard">
+      <div class="lbl">Details</div>
+      <div class="grid" id="details"></div>
+      <div class="copy" id="detailBtns"></div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">County property records</div>
+      <div id="beacon"></div>
+    </div>
+    <div id="alts" class="card hide"></div>
+  </div>
+</main>
+<footer>Sources: NYS ITS Geocoder &amp; Civil Boundaries, NYS Tax Parcels (2025 roll), US Census Geocoder. For planning and general use &mdash; confirm against the county’s official record before filing.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let last=null;
+function toast(btn,txt){const o=btn.textContent;btn.textContent=txt;setTimeout(()=>btn.textContent=o,1300)}
+async function copy(text,btn){
+  try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}
+  toast(btn,'Copied \u2713');
+}
+function recents(){
+  const r=JSON.parse(localStorage.getItem('recent')||'[]');const el=$('recent');
+  if(!r.length){el.classList.add('hide');return}
+  el.classList.remove('hide');el.innerHTML='<span>Recent:</span>'+r.map(a=>`<span class="chip" data-a="${esc(a)}">${esc(a.length>34?a.slice(0,34)+'\u2026':a)}</span>`).join('');
+}
+function money(n){return n==null?'\u2014':'$'+Number(n).toLocaleString()}
+function cell(label,value){
+  if(value==null||value==='')return '';
+  return `<div class="cell"><div class="lbl">${esc(label)}</div><div class="val">${esc(value)}</div></div>`;
+}
+function render(d){
+  last=d;$('err').classList.add('hide');$('empty').classList.add('hide');$('skel').classList.add('hide');$('res').classList.remove('hide');
+  $('muni').textContent=d.municipality.display;
+  $('county').textContent=d.county+' County, NY';
+  const p=[];
+  p.push(`<span class="pill ${d.village.inside?'yes':'no'}">Inside village limits: ${d.village.inside?'Yes':'No'}</span>`);
+  if(d.village.inside)p.push(`<span class="pill vil">Village of ${esc(d.village.name)}</span>`);
+  p.push(`<span class="pill ${d.in_city?'yes':'no'}">Inside city limits: ${d.in_city?'Yes':'No'}</span>`);
+  $('pills').innerHTML=p.join('');
+  $('cp1').onclick=e=>copy(d.certificate.text,e.target);
+  $('cp2').onclick=e=>copy(d.certificate.lines.join('\n'),e.target);
+  const w=d.warnings||[];
+  $('warn').classList.toggle('hide',!w.length);
+  $('warn').innerHTML=w.length?'<ul>'+w.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'';
+  $('checks').innerHTML=(d.checks.length?d.checks:[{source:'No second source available',says:'',agrees:false}]).map(c=>
+    `<div class="chk"><span class="dot ${c.agrees?'ok':'bad'}">${c.agrees?'\u2713':'!'}</span><span><b>${esc(c.source)}</b>${c.says?': '+esc(c.says):''}${c.agrees?' \u2014 agrees':''}</span></div>`).join('');
+  const t=d.timings_ms||{};
+  $('meta').innerHTML=`Matched: <b>${esc(d.matched_address)}</b><br>${d.lat}, ${d.lon} &middot; ${esc(d.geocoder)}${d.geocode_type?' ('+esc(d.geocode_type)+')':''} &middot; ${t.total} ms${d.cached?' (cached)':''}`;
+
+  const pc=d.parcel;
+  const details=[
+    cell('County', d.county+' County'),
+    cell('Municipality', d.municipality.display+(d.municipality.swis?' \u00b7 SWIS '+d.municipality.swis:'')),
+    cell('Village', d.village.inside?('Village of '+d.village.name+(d.village.spans_towns?' (spans '+d.village.spans_towns+')':'')):'Not inside a village'),
+    cell('City limits', d.in_city?'Yes':'No')
+  ];
+  if(pc){
+    details.push(
+      cell('Print key', pc.print_key),
+      cell('SBL', pc.sbl),
+      cell('SWIS', (pc.swis||'')+(pc.swis_municipality?' \u2014 '+pc.swis_municipality:'')),
+      cell('Parcel address', pc.address),
+      cell('Owner', pc.owner),
+      cell('Property class', pc.property_class?(pc.property_class+(pc.property_class_desc?' \u2014 '+pc.property_class_desc:'')):null),
+      cell('School district', pc.school_district),
+      cell('Assessed / market', `${money(pc.total_assessed_value)} / ${money(pc.full_market_value)}`),
+      cell('Year built', pc.year_built),
+      cell('Roll year', pc.roll_year)
+    );
+  }
+  $('details').innerHTML=details.join('');
+  $('detailBtns').innerHTML=pc&&pc.print_key?'<button id="cpk" type="button" class="sec">Copy print key</button>':'';
+  if(pc&&pc.print_key)$('cpk').onclick=e=>copy(pc.print_key,e.target);
+
+  const b=d.beacon;let h='';
+  if(b.uses_beacon){
+    h+=`<p style="margin:8px 0 0">${esc(b.county)} County is on Schneider Beacon.</p><div class="copy">
+      <a class="btn" target="_blank" rel="noopener" href="${esc(b.search_url)}">Open ${esc(b.county)} Beacon search</a>`;
+    if(b.parcel_url)h+=`<a class="btn sec" target="_blank" rel="noopener" href="${esc(b.parcel_url)}">Parcel report (experimental)</a>`;
+    if(b.map_url)h+=`<a class="btn sec" target="_blank" rel="noopener" href="${esc(b.map_url)}">Map</a>`;
+    h+=`</div><div class="note">Beacon blocks automated access, so these are links that open in your browser. ${d.parcel?'Tip: copy the print key and paste it into Beacon\u2019s parcel ID search.':''}${b.status==='reported'?' (Beacon use reported by directories; link pattern not confirmed.)':''}</div>`;
+  } else {
+    h+=`<p style="margin:8px 0 0">${esc(b.county)} County is not known to use Schneider Beacon.</p>`;
+  }
+  if(b.alt_url)h+=`<div class="copy"><a class="btn sec" target="_blank" rel="noopener" href="${esc(b.alt_url)}">${esc(b.alt_name)}</a></div>`;
+  $('beacon').innerHTML=h;
+  const a=$('alts');
+  if(d.alternatives&&d.alternatives.length){a.classList.remove('hide');a.innerHTML='<div class="lbl">Other matches</div><div class="chips" style="margin-top:10px">'+d.alternatives.map(x=>`<span class="chip" data-a="${esc(x.address)}">${esc(x.address)}</span>`).join('')+'</div>'}else a.classList.add('hide');
+}
+async function run(addr){
+  addr=addr.trim();if(!addr)return;
+  $('q').value=addr;const go=$('go');go.disabled=true;go.innerHTML='<span class="spin"></span> Looking up';
+  $('empty').classList.add('hide');$('err').classList.add('hide');$('res').classList.add('hide');$('skel').classList.remove('hide');
+  history.replaceState(null,'','#'+encodeURIComponent(addr));
+  try{
+    const r=await fetch('/api/lookup?address='+encodeURIComponent(addr));
+    const j=await r.json();
+    if(!r.ok)throw new Error(typeof j.detail==='string'?j.detail:(j.detail?JSON.stringify(j.detail):'Lookup failed'));
+    render(j);
+    const rc=JSON.parse(localStorage.getItem('recent')||'[]').filter(x=>x!==addr);rc.unshift(addr);localStorage.setItem('recent',JSON.stringify(rc.slice(0,5)));recents();
+  }catch(e){
+    $('res').classList.add('hide');$('skel').classList.add('hide');$('err').classList.remove('hide');
+    $('err').innerHTML=`<div class="icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><h2>We couldn’t look that up</h2><p>${esc(e.message)}</p></div>`;
+  }finally{go.disabled=false;go.textContent='Look up';$('skel').classList.add('hide')}
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();run($('q').value)});
+document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c&&c.dataset.a){run(c.dataset.a);window.scrollTo({top:0,behavior:'smooth'})}});
+recents();
+if(location.hash.length>1)run(decodeURIComponent(location.hash.slice(1)));
+</script>
+</body>
+</html>

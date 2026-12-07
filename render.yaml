@@ -1,0 +1,14 @@
+# Blueprint for this app only. Do not add other services to this file.
+services:
+  - type: web
+    name: municipality-lookup
+    runtime: python
+    plan: free
+    region: ohio
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
