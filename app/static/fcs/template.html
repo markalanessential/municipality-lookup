@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>First Call Sheet</title>
+<style>/*CSS*/</style></head>
+<body class="/*BODYCLASS*/">
+<!--
+ Template tokens (expanded by generate.py):
+   {{t:key}} / {{t:key|g=2}} / {{t:key|w=0.9in}}  text blank (flex grow / fixed width)
+   {{d:key}}                                      date blank  __/__/__
+   {{c:key|A|B}}                                  circle-one choice
+   {{k:key}}                                      checkbox
+-->
+<div class="page">
+
+<div class="title">First Call Sheet</div>
+
+<div class="row center">Funeral Home: {{t:funeral_home|w=4.6in}}</div>
+
+<div class="row"><b>Call Date:</b> {{d:call_date}} <b>Time:</b> {{t:call_time|w=0.9in}} <b>{{c:call_ampm|AM|PM}}</b> <b>Call received by:</b> {{t:call_received_by}}</div>
+
+<div class="row"><span>Caller's Name:</span> {{t:caller_name|g=1.4}} <span>Relationship:</span> {{t:caller_relationship}} <b>*Phone Number:</b> {{t:caller_phone}}</div>
+
+<div class="box"><b>Name of Deceased:</b> {{t:deceased_name}}</div>
+
+<div class="row ind"><span>Date of Death:</span> {{d:dod}} <span>Time:</span> {{t:dod_time|w=0.55in}} {{c:dod_ampm|AM|PM}} <span>Age:</span> {{t:age|w=0.5in}} <span>Height:</span> {{t:height|w=0.62in}} <span>Weight:</span> {{t:weight|w=0.62in}}</div>
+
+<div class="row ind"><span>Date of Birth:</span> {{d:dob}} <span class="sp"></span> <span>SS# (if known)</span> {{d:ssn}} <span class="sp sm"></span> {{c:sex|Male|Female}}</div>
+
+<div class="row ind"><span>Home Address:</span> {{t:home_address|g=2}} <span>City:</span> {{t:home_city}} <span>State:</span> {{t:home_state|w=0.45in}} <span>Zip:</span> {{t:home_zip|w=0.8in}}</div>
+
+<div class="row ind"><span>Place of Death:</span> {{t:place_of_death}}</div>
+
+<div class="row"><b>Facility/Location for Removal:</b> {{t:removal_facility}} <span>Is Family Present?</span> {{c:family_present|Y|N}}</div>
+
+<div class="row ind"><span>Address:</span> {{t:removal_address|g=2}} <span>City:</span> {{t:removal_city}} <span>State:</span> {{t:removal_state|w=0.45in}} <span>Zip:</span> {{t:removal_zip|w=0.8in}}</div>
+
+<div class="row ind"><span>Phone:</span> {{t:removal_phone}} <span>Hospital Morgue / Room#:</span> {{t:morgue_room}}</div>
+
+<div class="row ind"><b>Permission for Removal: {{c:removal_permission|Y|N}}</b> <span>Provided by:</span> {{t:removal_provided_by}} <span>Relation:</span> {{t:removal_relation|w=1.1in}} <span>Date/Time:</span> {{t:removal_datetime|w=1.25in}}</div>
+
+<div class="row ind" style="font-size:7.9pt;gap:0.075in"><span>If required, has M.E. / Coroner been notified?</span> {{c:me_notified|Y|N}} <span>Released:</span> {{c:me_released|Y|N}} <span>Autopsy:</span> {{c:me_autopsy|Y|N}} <span>County &amp; Investigator:</span> {{t:county_investigator}}</div>
+
+<div class="row ind"><span>M.E. / Coroner Phone:</span> {{t:me_phone}} <span>M.E. / Coroner Fax:</span> {{t:me_fax}}</div>
+
+<div class="row"><b>NOK/Auth. Individual:</b> {{t:nok_name|g=2}} <span>Relationship:</span> {{t:nok_relationship}}</div>
+
+<div class="row ind"><span>Address:</span> {{t:nok_address|g=2}} <span>City:</span> {{t:nok_city}} <span>State:</span> {{t:nok_state|w=0.45in}} <span>Zip:</span> {{t:nok_zip|w=0.8in}}</div>
+
+<div class="row ind"><span>Phone #:</span> {{t:nok_phone}} <span>Alt. Phone #:</span> {{t:nok_alt_phone}} <span>Email:</span> {{t:nok_email|g=1.4}}</div>
+
+<div class="row ind"><span>Has family / NOK been notified of death?</span> <span style="margin-left:0.1in">{{c:nok_notified|Y|N}}</span></div>
+
+<div class="row"><b>Physician Signing:</b> {{t:physician}} <span>Address:</span> {{t:physician_address}}</div>
+
+<div class="row ind"><span>Office Phone:</span> {{t:physician_office_phone|w=1.6in}} <span>Cell:</span> {{t:physician_cell|w=1.6in}}</div>
+
+<div class="row"><b>Removal Team Name(s):</b> {{t:removal_team}}</div>
+
+<div class="row ind"><span>Dispatch Date:</span> {{d:dispatch_date}} <span>Time:</span> {{t:dispatch_time|w=1.2in}} {{c:dispatch_ampm|AM|PM}}</div>
+
+<div class="row"><b>What type of service are you thinking about?</b> <span>{{c:service_type|Burial|Cremation}}</span> <span style="margin-left:0.12in">Are you thinking of having a viewing or calling hours?</span> {{c:viewing|Y|N}}</div>
+
+<div class="row"><b>Permission to Embalm: {{c:embalm_permission|Y|N}}</b> <span>Provided by:</span> {{t:embalm_provided_by}} <span>Relation:</span> {{t:embalm_relation|w=1.1in}} <span>Date/Time:</span> {{t:embalm_datetime|w=1.25in}}</div>
+
+<div class="small"><span>*Authorization for Removal and Embalming must still be acknowledged in writing by family*</span><span class="auth-gap"></span><span>**Florida FH must use Authorization for Removal and Embalming Form**</span></div>
+
+<div class="row bold pre"><b>Were services pre-arranged? {{c:prearranged|Y|N}}</b> <b style="margin-left:0.08in">If Yes, did the deceased have Away from Home Protection? {{c:away_from_home|Y|N}}</b> <b style="margin-left:0.08in">If Yes, contact Inman at 800-321-0566.</b></div>
+
+<div class="row"><b>Arrangements Scheduled:</b> {{d:arr_date}} <b>Time:</b> {{t:arr_time|w=0.9in}} <b>{{c:arr_ampm|AM|PM}}</b> <b>Funeral Home:</b> {{t:arr_funeral_home}}</div>
+
+<div class="row"><b>Notes:</b> {{n:0}}</div>
+<div class="row">{{n:1}}</div>
+<div class="row">{{n:2}}</div>
+<div class="row">{{n:3}}</div>
+
+<div class="hdr">ITEMS / INFORMATION NEEDED FOR ARRANGEMENT CONFERENCE</div>
+
+<div class="cl">
+ <div class="col l">
+  <div class="it">{{k:photo}}<span class="t">Photo for hair, cosmetics, &amp; obituary</span></div>
+  <div class="it clothing">{{k:clothing}}<span class="t">Clothing: Glasses and jewelry acceptable; full undergarments advised; shoes<br>optional. <b>Women:</b> long sleeves and a higher neckline dress/blouse/sweater;<br><b>Men:</b> suit/jacket or long sleeve shirt or sweater</span></div>
+  <div class="it">{{k:funeral_notice}}<span class="t">Funeral notice information for obituary</span></div>
+  <div class="it">{{k:ssn_needed}}<span class="t">Social Security # (if not already provided)</span></div>
+  <div class="it">{{k:parents_names}}<span class="t">Parents' Names (of deceased), including Mother's Maiden Name</span></div>
+  <div class="it">{{k:birthplace}}<span class="t">Birthplace (City and State)</span></div>
+  <div class="it">{{k:race}}<span class="t">Race</span></div>
+ </div>
+ <div class="col r">
+  <div class="it">{{k:marital_status}}<span class="t">Marital Status/Spouse (and Maiden Name of Wife)</span></div>
+  <div class="it gap"><span class="t">&nbsp;</span></div>
+  <div class="it">{{k:grade}}<span class="t">Highest grade in school</span></div>
+  <div class="it">{{k:occupation}}<span class="t">Usual occupation/type of business</span></div>
+  <div class="it">{{k:veteran}}<span class="t">If Veteran, family should bring discharge paper (DD214)</span></div>
+  <div class="it">{{k:insurance}}<span class="t">Proof of Insurance or Financial Responsibility</span></div>
+  <div class="it">{{k:photographs}}<span class="t">40 photographs for LifeStories DVD/memory drive</span></div>
+  <div class="it">{{k:heard_about}}<span class="t">How did you hear about us? {{i:heard_about_text}}</span></div>
+  <div class="it">{{k:referred}}<span class="t">If referred, by whom? {{i:referred_by}}</span></div>
+  <div class="it">{{k:previously_served_box}}<span class="t">Have we previously served your family? {{c:previously_served|Y|N}}</span></div>
+ </div>
+</div>
+
+<div class="foot"><span>© NFSGI 2025</span><span class="pg">Page 1</span></div>
+</div>
+</body></html>

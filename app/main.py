@@ -1,14 +1,34 @@
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse
+from urllib.parse import parse_qs
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import beacon, lookup as lk
+from . import auth, beacon, lookup as lk
 
 STATIC = Path(__file__).parent / "static"
-app = FastAPI(title="NY Municipality Lookup", version="0.1.0",
-              description="Type a NY address, get the real town/city/village/county + tax parcel info.")
+app = FastAPI(title="Funeral Buddy", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None,
+              description="Funeral director toolkit: municipality lookup, first call sheet.")
+app.middleware("http")(auth.gate)
+
+
+@app.get("/login", include_in_schema=False)
+async def login_page(request: Request):
+    return auth.login_page(request)
+
+
+@app.post("/login", include_in_schema=False)
+async def login_submit(request: Request):
+    body = (await request.body())[:2048].decode("utf-8", "ignore")
+    return auth.login_submit(request, (parse_qs(body).get("passcode") or [""])[0])
+
+
+@app.post("/logout", include_in_schema=False)
+async def logout():
+    return auth.logout()
+
 
 
 @app.get("/api/lookup")
@@ -59,6 +79,19 @@ async def web_manifest():
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
-@app.get("/")
-async def index():
-    return FileResponse(STATIC / "index.html")
+NOSTORE = {"Cache-Control": "no-store"}
+
+
+@app.get("/", include_in_schema=False)
+async def home():
+    return FileResponse(STATIC / "home.html", headers=NOSTORE)
+
+
+@app.get("/lookup", include_in_schema=False)
+async def lookup_page():
+    return FileResponse(STATIC / "lookup.html", headers=NOSTORE)
+
+
+@app.get("/first-call", include_in_schema=False)
+async def first_call_page():
+    return FileResponse(STATIC / "first-call.html", headers=NOSTORE)

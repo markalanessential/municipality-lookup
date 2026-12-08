@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Funeral Buddy</title>
+<meta name="description" content="Tools for the funeral director's workday.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d7377">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Funeral Buddy">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/fb.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><img class="logo" src="/static/icons/logo.svg" width="44" height="44" alt="">
+    <div><h1>Funeral Buddy</h1><p class="subhead">Tools to help you through the day</p></div></div>
+</div></header>
+<main class="wrap">
+  <div class="greet" id="greet"></div>
+  <!-- To add a tool: add one entry to TOOLS below (and a page route in app/main.py). -->
+  <div class="tools" id="tools"></div>
+</main>
+<footer>
+  <form method="post" action="/logout"><button class="lock" type="submit">Lock</button></form>
+</footer>
+<script>
+const ICONS={
+  pin:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="9.8" r="2.2" fill="currentColor"/></svg>',
+  sheet:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M7 3h7l5 5v13H7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M10 13h6M10 17h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+};
+const TOOLS=[
+  {href:'/lookup',icon:'pin',title:'Municipality Lookup',desc:'Legal town, city, or village for any NY address — for death certificates.'},
+  {href:'/first-call',icon:'sheet',title:'First Call Sheet',desc:'Fill in the NFSGI first call sheet and share the PDF.'}
+];
+document.getElementById('tools').innerHTML=TOOLS.map(t=>`<a class="tool" href="${t.href}"><div class="ic">${ICONS[t.icon]}</div><h2>${t.title}</h2><p>${t.desc}</p><span class="go">Open &rarr;</span></a>`).join('');
+const h=new Date().getHours();document.getElementById('greet').textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+'.';
+// old bookmarks like /#123 Main St now live under /lookup
+if(location.hash.length>1)location.replace('/lookup'+location.hash);
+</script>
+</body>
+</html>

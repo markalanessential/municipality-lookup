@@ -1,4 +1,18 @@
-# NY Municipality Lookup (prototype)
+# Funeral Buddy
+
+Multi-tool web app for a funeral director's workday (mobile-first PWA, passcode-protected):
+* **Municipality Lookup** – legal NY town/city/village for an address (details below).
+* **First Call Sheet** – form → the NFSGI first-call sheet as a PDF. Rendered **in the browser** (`app/static/js/fcs-render.js`
+  is a port of `generate.py`; the sheet is laid out with the same template/CSS, rasterized at 300 dpi and wrapped in a PDF).
+  Case data never leaves the device and is not stored (no localStorage, no cookies, no server calls with case data).
+  PDFs are named `First Call - <Surname>.pdf` (title `First Call Sheet - <Full name>`).
+
+Add a tool: add a card to `TOOLS` in `app/static/home.html` and a page route in `app/main.py`.
+
+**Passcode:** `PASSCODE_HASH` env var (`python -m app.auth <passcode>` prints the value); login sets a 30-day cookie.
+Never commit the passcode or any case data.
+
+# NY Municipality Lookup (the lookup tool)
 
 Type a New York address, get the **real** municipality for a death certificate — e.g. a "North Syracuse, NY"
 mailing address that is actually in the **Town of Cicero** (and/or inside the **Village of North Syracuse**).

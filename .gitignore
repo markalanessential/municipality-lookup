@@ -4,3 +4,8 @@ __pycache__/
 *.pyo
 .pytest_cache/
 .DS_Store
+
+# never commit case data
+cases/
+*.case.json
+first-call-sheet/

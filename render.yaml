@@ -12,3 +12,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.8"
+      # Set in the Render dashboard / API (never committed): PBKDF2 hash of the app passcode.
+      # Generate with:  python -m app.auth <passcode>
+      - key: PASSCODE_HASH
+        sync: false

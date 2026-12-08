@@ -1,7 +1,7 @@
 {
-  "name": "Municipality Lookup",
-  "short_name": "Muni Lookup",
-  "description": "Find the legal town, city, or village for any New York address.",
+  "name": "Funeral Buddy",
+  "short_name": "Funeral Buddy",
+  "description": "Tools for the funeral director's workday: municipality lookup and first call sheets.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

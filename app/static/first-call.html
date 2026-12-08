@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>First Call Sheet · Funeral Buddy</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d7377">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Funeral Buddy">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/fb.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="/">&#8592; All tools</a>
+  <div class="brand"><img class="logo" src="/static/icons/logo.svg" width="44" height="44" alt="">
+    <div><h1>First Call Sheet</h1><p class="subhead">Fill it in, check the preview, share the PDF.</p></div></div>
+</div></header>
+<main class="wrap">
+  <div id="formView">
+    <div id="msg" class="msg hide"></div>
+    <div class="card paste sec-card">
+      <h3>Paste call text <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--mut)">optional</span></h3>
+      <textarea id="pasteBox" placeholder="Paste or type the call here — phone numbers, DOB, time of death, etc. get filled in for you." autocomplete="off"></textarea>
+      <div class="row"><button type="button" class="sec" id="pasteGo">Fill in what I can</button></div>
+    </div>
+    <form id="form" autocomplete="off"></form>
+    <p class="note">Nothing you enter here is saved or sent anywhere &mdash; the PDF is made in your browser, and closing or refreshing this page erases the form.</p>
+    <div class="actionbar"><button type="button" id="make">Preview sheet</button></div>
+  </div>
+
+  <div id="previewView" class="hide">
+    <div class="card preview">
+      <div class="lbl" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#6b7789;font-weight:700;margin-bottom:8px">File</div>
+      <div class="fname" id="fname"></div>
+      <div class="note" id="fsize"></div>
+    </div>
+    <div class="card preview"><img id="pimg" alt="First call sheet preview"></div>
+    <div class="actionbar">
+      <button type="button" class="sec" id="edit">&#8592; Edit</button>
+      <button type="button" id="share">Share PDF</button>
+    </div>
+    <div style="text-align:center;margin-bottom:24px"><button type="button" class="sec" id="dl">Download PDF</button></div>
+  </div>
+</main>
+<script src="/static/js/fcs-render.js"></script>
+<script src="/static/js/fcs-form.js"></script>
+</body>
+</html>
