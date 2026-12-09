@@ -131,8 +131,10 @@ def postprocess(raw: dict) -> dict:
     return {k: v for k, v in out.items() if v not in ("", {}, [])}
 
 
-async def parse_call(text: str) -> dict:
+async def parse_call(text: str, images=None) -> dict:
     now = datetime.now(ZoneInfo("America/New_York"))
     user = f"Today is {now.strftime('%A %m/%d/%Y')}, local time {now.strftime('%-I:%M %p')} (Eastern).\n\nFirst call text:\n\"\"\"\n{text}\n\"\"\""
-    raw = await gemini.generate_json(SYSTEM, user, SCHEMA)
+    if images:
+        user += f"\n\nThe {len(images)} attached photo(s) show the first call (handwritten or printed notes, a text message screenshot, etc.). Read them carefully and combine with any text above."
+    raw = await gemini.generate_json(SYSTEM, user, SCHEMA, images=images)
     return postprocess(raw if isinstance(raw, dict) else {})

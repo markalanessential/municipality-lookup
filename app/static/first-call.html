@@ -27,8 +27,17 @@
   <div class="card paste sec-card">
     <h3>Paste call text</h3>
     <textarea id="pasteBox" placeholder="Paste the call here (from texts, email, notes)…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
-    <div class="row"><button type="button" id="pasteGo" class="big-btn">Make sheet</button></div>
-    <p class="note">One tap: the text is read by AI to fill the sheet, then the preview appears. Nothing is saved.</p>
+    <div class="photo-row">
+      <button type="button" class="sec photo-btn" id="addPhoto">📷 Add photo</button>
+      <input type="file" id="photoInput" accept="image/*" multiple class="hide">
+    </div>
+    <div id="thumbs" class="thumbs hide"></div>
+    <div class="row" style="margin-top:12px"><button type="button" id="pasteGo" class="big-btn">Make sheet</button></div>
+    <div id="prog" class="pg hide" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="pg-head"><span class="pg-txt">Reading the call…</span><span class="pg-pct">0%</span></div>
+      <div class="pg-track"><div class="pg-fill"></div></div>
+    </div>
+    <p class="note">One tap: paste the call text or add a photo of a call note, then tap Make sheet. Nothing is saved.</p>
   </div>
 
   <div id="previewView" class="hide">
@@ -53,6 +62,7 @@
   </div>
   <p class="note" style="text-align:center">Nothing you enter is saved on this device. The pasted text is sent to the AI service only to fill the sheet and isn’t stored. Closing or refreshing the page erases everything.</p>
 </main>
+<script src="/static/js/fb-ui.js"></script>
 <script src="/static/js/fcs-render.js"></script>
 <script src="/static/js/fcs-form.js"></script>
 </body>

@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, beacon, fcs_parse, gemini, lookup as lk, obit
+from . import auth, beacon, fcs_parse, gemini, lookup as lk, obit, uploads
 
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="Funeral Buddy", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None,
@@ -59,12 +59,16 @@ async def first_call_parse(request: Request):
     except Exception:
         raise HTTPException(400, "Bad request")
     text = str(body.get("text", "")).strip() if isinstance(body, dict) else ""
-    if len(text) < 5:
-        raise HTTPException(400, "Paste the call text first.")
+    try:
+        images = uploads.decode_images(body.get("images") if isinstance(body, dict) else None)
+    except uploads.UploadError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    if len(text) < 5 and not images:
+        raise HTTPException(400, "Paste the call text or add a photo first.")
     if len(text) > 8000:
         raise HTTPException(400, "That text is too long.")
     try:
-        fields = await fcs_parse.parse_call(text)
+        fields = await fcs_parse.parse_call(text, images)
     except gemini.AIError as e:
         return JSONResponse({"detail": str(e)}, status_code=e.status)
     return JSONResponse({"fields": fields}, headers={"Cache-Control": "no-store"})
@@ -86,10 +90,14 @@ async def obituary_api(request: Request):
         raise HTTPException(400, "Bad request")
     g = lambda k, n: str(b.get(k) or "").strip()[:n]
     notes, previous, instruction = g("notes", 20000), g("previous", 20000), g("instruction", 2000)
-    if not notes and not (previous and instruction):
-        raise HTTPException(400, "Paste the family notes or a draft first.")
     try:
-        text = await obit.write(notes, g("tone", 20), g("length", 60), g("extra", 2000), previous, instruction)
+        images = uploads.decode_images(b.get("images"))
+    except uploads.UploadError as e:
+        return _no_store_json({"detail": str(e)}, 400)
+    if not notes and not images and not (previous and instruction):
+        raise HTTPException(400, "Paste the family notes, or add a photo of the notes or obituary, first.")
+    try:
+        text = await obit.write(notes, g("tone", 20), g("length", 60), g("extra", 2000), previous, instruction, images)
     except gemini.AIError as e:
         return _no_store_json({"detail": str(e)}, e.status)
     if not text:

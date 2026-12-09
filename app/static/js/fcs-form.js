@@ -165,25 +165,37 @@
     });
     sync();
   }
+  const photos = new FBUI.PhotoPicker($("thumbs"), $("photoInput"), t => showMsg(t));
+  $("addPhoto").addEventListener("click", () => $("photoInput").click());
+  const prog = new FBUI.Progress($("prog"));
+
   $("pasteGo").addEventListener("click", async () => {
     const text = $("pasteBox").value.trim();
-    if (text.length < 5) { showMsg("Paste the call text first."); $("pasteBox").focus(); return; }
-    const btn = $("pasteGo"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Reading the call…';
+    if (text.length < 5 && !photos.count()) { showMsg("Paste the call text, or tap “Add photo” to add a photo of the call note."); $("pasteBox").focus(); return; }
+    const btn = $("pasteGo"); btn.disabled = true;
     $("msg").classList.add("hide");
+    prog.start(photos.count() ? 14 : 8, photos.count()
+      ? [{ at: 0, text: "Reading photo…" }, { at: 5, text: "Filling the sheet…" }, { at: 10, text: "Making the preview…" }]
+      : [{ at: 0, text: "Reading the call…" }, { at: 3, text: "Filling the sheet…" }, { at: 8, text: "Making the preview…" }]);
+    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 100000);
+    let ok = false;
     try {
-      const r = await fetch("/api/first-call/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), cache: "no-store" });
+      const r = await fetch("/api/first-call/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, images: photos.data() }), cache: "no-store", signal: ctrl.signal });
       if (r.status === 401) { showMsg("You’re logged out. Reload the page and enter the password."); return; }
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { showMsg(typeof j.detail === "string" ? j.detail : "Couldn’t read the call. Try again."); return; }
+      if (!r.ok) { showMsg(typeof j.detail === "string" ? j.detail : "Couldn’t read the call. Please try again."); return; }
       applyParsed(j.fields || {});
       if (!(S.deceased_name || "").trim()) {
-        showMsg("I couldn’t find the deceased’s name in that text. Add it under “Edit fields”, then tap Update preview.");
+        showMsg("I couldn’t find the deceased’s name. Add it under “Edit fields”, then tap Update preview.");
         $("editDetails").open = true; return;
       }
-      await makeSheet(btn);
+      ok = await makeSheet(btn);
     } catch (e) {
-      showMsg("Couldn’t reach the server. Check your connection and try again.");
-    } finally { btn.disabled = false; btn.textContent = "Make sheet"; }
+      showMsg(e.name === "AbortError" ? "This is taking longer than usual. Please try again." : "Couldn’t reach the server. Check your connection and try again.");
+    } finally {
+      clearTimeout(timer); btn.disabled = false; btn.textContent = "Make sheet";
+      if (ok) await prog.done(); else prog.fail();
+    }
   });
 
   // ---- sheet data / file names ----
@@ -206,7 +218,7 @@
   async function makeSheet(fromBtn) {
     const name = (S.deceased_name || "").trim();
     const m = $("msg"); m.style.background = ""; m.style.color = "";
-    if (!name) { m.classList.remove("hide"); m.textContent = "Enter the deceased’s name first — it’s used in the PDF name so sheets never get mixed up."; $("editDetails").open = true; $("i_deceased_name").focus(); return; }
+    if (!name) { m.classList.remove("hide"); m.textContent = "Enter the deceased’s name first — it’s used in the PDF name so sheets never get mixed up."; $("editDetails").open = true; $("i_deceased_name").focus(); return false; }
     m.classList.add("hide");
     const btn = fromBtn instanceof HTMLElement ? fromBtn : $("make"); const label = btn.textContent; btn.disabled = true; btn.textContent = "Making sheet…";
     try {
@@ -223,6 +235,7 @@
       $("pimg").src = cur.imgUrl;
       $("previewView").classList.remove("hide");
       $("previewView").scrollIntoView({ behavior: "smooth", block: "start" });
+      return true;
     } catch (err) {
       m.classList.remove("hide"); m.textContent = "Couldn’t make the sheet: " + err.message;
     } finally { btn.disabled = false; btn.textContent = label; }

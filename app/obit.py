@@ -20,6 +20,8 @@ STYLE: warm, respectful, plain, dignified third person; correct pronouns; spell 
 
 TONES: traditional = classic newspaper obituary voice. warm = same structure but a little more personal and affectionate, using the family's own memories. brief = short (about 100-180 words): opening, one short life sentence or two, survivors, services.
 
+PHOTOS: the user may attach photos instead of or in addition to typed text. A photo can be handwritten or typed family notes, a questionnaire, OR an obituary that is already written (a newspaper clipping, a printed or online obituary, a funeral program). Read every photo carefully, including handwriting. Transcribe the facts; if a word is illegible, don't guess — use a [bracketed] placeholder only if it's an important detail. Whatever the source (notes or an already-written obituary), ALWAYS write the output in the standard structure above. If it's an already-written obituary, rewrite it into this structure: keep all its facts, drop nothing important, but use our order and conventions. Don't copy its original layout, headings, or newspaper formatting.
+
 If the user pastes an existing draft obituary, reorganize and polish it into this structure without dropping facts.
 
 REVISIONS: when the user asks for a change ("shorter", "move the service info to the end"), revise the previous obituary accordingly and return the full revised obituary."""
@@ -36,7 +38,7 @@ def _opts(tone, length, extra):
     return "\n".join(o)
 
 
-async def write(notes: str, tone="", length="", extra="", previous="", instruction="") -> str:
+async def write(notes: str, tone="", length="", extra="", previous="", instruction="", images=None) -> str:
     parts = []
     if previous and instruction:
         parts.append("Previous obituary:\n\"\"\"\n" + previous + "\n\"\"\"")
@@ -45,8 +47,10 @@ async def write(notes: str, tone="", length="", extra="", previous="", instructi
         parts.append("Revision requested: " + instruction)
     else:
         parts.append("Family notes / questionnaire / draft:\n\"\"\"\n" + notes + "\n\"\"\"")
+    if images:
+        parts.append(f"The {len(images)} attached photo(s) contain family notes and/or an already-written obituary. Read them and use them together with any text above.")
     o = _opts(tone, length, extra)
     if o:
         parts.append(o)
-    d = await gemini.generate_json(SYSTEM, "\n\n".join(parts), SCHEMA, timeout=60)
+    d = await gemini.generate_json(SYSTEM, "\n\n".join(parts), SCHEMA, images=images, timeout=60)
     return str(d.get("obituary", "")).strip() if isinstance(d, dict) else ""

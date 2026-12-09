@@ -30,13 +30,19 @@ textarea.out{min-height:420px;resize:vertical;font-weight:400;line-height:1.55;f
 <header><div class="wrap">
   <a class="back" href="/">&#8592; All tools</a>
   <div class="brand"><img class="logo" src="/static/icons/logo.svg" width="44" height="44" alt="">
-    <div><h1>Obituary</h1><p class="subhead">Paste family notes or a draft, get a polished obituary.</p></div></div>
+    <div><h1>Obituary</h1><p class="subhead">Paste or photograph family notes or an existing obituary — get it rewritten in our standard format.</p></div></div>
 </div></header>
 <main class="wrap">
   <div id="msg" class="msg hide"></div>
   <div class="card sec-card">
-    <h3>Family notes or draft</h3>
-    <textarea id="notes" class="big" placeholder="Paste family notes, a questionnaire, or a rough draft…" autocomplete="off"></textarea>
+    <h3>Family notes, or an existing obituary</h3>
+    <textarea id="notes" class="big" placeholder="Paste family notes, a questionnaire, or an obituary that’s already written…" autocomplete="off"></textarea>
+    <div class="photo-row">
+      <button type="button" class="sec photo-btn" id="addPhoto">📷 Add photo</button>
+      <input type="file" id="photoInput" accept="image/*" multiple class="hide">
+    </div>
+    <div id="thumbs" class="thumbs hide"></div>
+    <p class="photohint">Add photos of handwritten notes, or of an obituary that’s already written (newspaper clipping, printed copy). If it’s an existing obituary, it gets rewritten in our standard format.</p>
     <div class="opts">
       <div><span class="lab" style="display:block;font-size:.76rem;font-weight:600;color:var(--mut);margin-bottom:4px">Tone</span>
         <div class="seg wide" id="tone"><button type="button" data-v="traditional" class="on">Traditional</button><button type="button" data-v="warm">Warm</button><button type="button" data-v="brief">Brief</button></div></div>
@@ -46,6 +52,11 @@ textarea.out{min-height:420px;resize:vertical;font-weight:400;line-height:1.55;f
         <input type="text" id="extra" placeholder="e.g. include the military service up front" autocomplete="off"></div>
     </div>
     <div class="row" style="margin-top:14px"><button type="button" id="go" class="big-btn">Write obituary</button></div>
+    <div id="prog" class="pg hide" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="pg-head"><span class="pg-txt">Reading notes…</span><span class="pg-pct">0%</span></div>
+      <div class="pg-track"><div class="pg-fill"></div></div>
+    </div>
+    <div id="msg2" class="msg hide" style="margin-top:12px"></div>
     <p class="note">Nothing is saved. The text is sent to the AI service only to write the obituary. Closing or refreshing the page erases it.</p>
   </div>
 
@@ -59,39 +70,55 @@ textarea.out{min-height:420px;resize:vertical;font-weight:400;line-height:1.55;f
       <h3>Revise</h3>
       <input type="text" id="rev" placeholder="e.g. shorter · move the service info to the end" autocomplete="off">
       <div class="row" style="margin-top:10px"><button type="button" id="revGo" class="big-btn">Revise</button></div>
+      <div id="revSlot"></div>
     </div>
   </div>
 </main>
+<script src="/static/js/fb-ui.js"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
   let tone="traditional";
   $("tone").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tone=b.dataset.v;$("tone").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));});
-  function msg(t){const m=$("msg");if(!t){m.classList.add("hide");return}m.classList.remove("hide");m.textContent=t;}
+  function msg(t){for(const id of ["msg","msg2"]){const m=$(id);if(!t){m.classList.add("hide");continue}m.classList.remove("hide");m.textContent=t;}}
   function words(){const n=($("out").value.trim().match(/\S+/g)||[]).length;$("wc").textContent=n?`· ${n} words`:"";}
   $("out").addEventListener("input",words);
-  async function call(body,btn,label){
-    btn.disabled=true;btn.innerHTML='<span class="spin"></span> Working…';msg("");
+  const photos=new FBUI.PhotoPicker($("thumbs"),$("photoInput"),t=>msg(t));
+  $("addPhoto").addEventListener("click",()=>$("photoInput").click());
+  const prog=new FBUI.Progress($("prog"));
+
+  async function call(body,btn,label,stages,typical){
+    btn.disabled=true;msg("");
+    const slot=btn.id==="revGo"?$("revSlot"):null; if(slot) slot.appendChild($("prog")); else $("go").parentElement.after($("prog"));
+    prog.start(typical,stages);
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),100000);
     try{
-      const r=await fetch("/api/obituary",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
+      const r=await fetch("/api/obituary",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",signal:ctrl.signal});
       if(r.status===401){msg("You’re logged out. Reload the page and enter the password.");return null}
       const j=await r.json().catch(()=>({}));
-      if(!r.ok){msg(typeof j.detail==="string"?j.detail:"Something went wrong. Try again.");return null}
+      if(!r.ok){msg(typeof j.detail==="string"?j.detail:(r.status>=500?"The server had a problem. Please try again in a moment.":"Something went wrong. Try again."));return null}
+      if(!j.obituary){msg("The AI returned an empty result. Please try again.");return null}
       return j.obituary;
-    }catch(e){msg("Couldn’t reach the server. Check your connection and try again.");return null}
-    finally{btn.disabled=false;btn.textContent=label}
+    }catch(e){
+      msg(e.name==="AbortError"?"This is taking longer than usual. Please try again.":"Couldn’t reach the server. Check your connection and try again.");
+      return null;
+    }finally{clearTimeout(timer);btn.disabled=false;}
   }
-  const opts=()=>({tone,length:$("length").value.trim(),extra:$("extra").value.trim()});
+  const opts=()=>({tone,length:$("length").value.trim(),extra:$("extra").value.trim(),images:photos.data()});
+  const STAGES=[{at:0,text:"Reading notes…"},{at:2.5,text:"Writing…"},{at:7,text:"Polishing…"}];
+  const PSTAGES=[{at:0,text:"Reading photos…"},{at:4,text:"Writing…"},{at:10,text:"Polishing…"}];
   $("go").addEventListener("click",async()=>{
     const notes=$("notes").value.trim();
-    if(notes.length<10){msg("Paste the family notes or a draft first.");$("notes").focus();return}
-    const t=await call({notes,...opts()},$("go"),"Write obituary");
-    if(t){$("out").value=t;$("result").classList.remove("hide");words();$("result").scrollIntoView({behavior:"smooth",block:"start"});}
+    if(notes.length<3&&!photos.count()){msg("Paste the family notes, or tap “Add photo” to add a photo of the notes or an existing obituary.");$("notes").focus();return}
+    const t=await call({notes,...opts()},$("go"),"Write obituary",photos.count()?PSTAGES:STAGES,photos.count()?14:7);
+    if(t){await prog.done();$("out").value=t;$("result").classList.remove("hide");words();$("result").scrollIntoView({behavior:"smooth",block:"start"});}
+    else prog.fail();
   });
   async function revise(){
     const ins=$("rev").value.trim();if(!ins){$("rev").focus();return}
-    const t=await call({notes:$("notes").value.trim(),previous:$("out").value,instruction:ins,...opts()},$("revGo"),"Revise");
-    if(t){$("out").value=t;$("rev").value="";words();$("out").scrollIntoView({behavior:"smooth",block:"start"});}
+    const t=await call({notes:$("notes").value.trim(),previous:$("out").value,instruction:ins,...opts()},$("revGo"),"Revise",[{at:0,text:"Revising…"}],7);
+    if(t){await prog.done();$("out").value=t;$("rev").value="";words();$("out").scrollIntoView({behavior:"smooth",block:"start"});}
+    else prog.fail();
   }
   $("revGo").addEventListener("click",revise);
   $("rev").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();revise()}});

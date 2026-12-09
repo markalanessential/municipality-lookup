@@ -74,3 +74,19 @@ details>summary::-webkit-details-marker{display:none}
 details>summary::after{content:" ▾";float:right}
 details[open]>summary::after{content:" ▴"}
 .spin{display:inline-block;width:16px;height:16px;border:2.5px solid #fff5;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+/* progress */
+.pg{margin-top:14px}
+.pg-head{display:flex;justify-content:space-between;align-items:baseline;font-size:.92rem;font-weight:600;color:var(--accent-dark);margin-bottom:6px}
+.pg-pct{font-variant-numeric:tabular-nums;font-weight:800}
+.pg-track{height:12px;border-radius:999px;background:#e3eeef;overflow:hidden}
+.pg-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#17a2a8,#0d7377);transition:width .25s ease-out}
+.pg.done .pg-fill{transition:width .35s ease-out}
+/* photos */
+.photo-row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.photo-btn{flex:1;min-width:150px}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.thumb{position:relative;width:84px;height:84px;border-radius:12px;overflow:visible}
+.thumb img{width:84px;height:84px;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block;background:#fff}
+.thumb button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;padding:0;border-radius:50%;background:#0f172a;color:#fff;font-size:18px;line-height:1;border:2px solid #fff}
+.thumb button:hover{background:#0f172a}
+.photohint{color:var(--mut);font-size:.82rem;margin:8px 0 0}
