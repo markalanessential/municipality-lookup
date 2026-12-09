@@ -60,7 +60,7 @@
     if (k === "info") return `<div class="it" data-id="${it.id}"><div class="it-main"><span class="lbl">${esc(it.label)}</span></div><div class="it-sub">${fieldsHtml(it)}</div></div>`;
     if (k === "notes") return `<div class="it" data-id="${it.id}"><div class="it-sub" style="padding-top:12px;padding-left:16px"><textarea data-notes placeholder="Anything else for the file…"></textarea></div></div>`;
     if (k === "merch") {
-      const cols = [["ord", "Ordered"], ["ck", "Ck. Req."], ["paid", "Paid"]].map(([c, l]) => `<button type="button" class="colbtn" data-col="${c}">${l}<span class="d" data-date="">&nbsp;</span></button>`).join("");
+      const cols = [["ord", "Ordered"], ["paid", "Paid"]].map(([c, l]) => `<button type="button" class="colbtn" data-col="${c}">${l}<span class="d" data-date="">&nbsp;</span></button>`).join("");
       return `<div class="it" data-id="${it.id}"><div class="it-main"><span class="lbl">${esc(it.label)}</span>${choiceHtml(it)}</div><div class="it-sub"><div class="money-wrap"><span>$</span><input type="text" class="money" data-charge inputmode="decimal" placeholder="Charge" aria-label="Charge" autocomplete="off"></div>${fieldsHtml(it)}<div class="cols">${cols}</div></div></div>`;
     }
     return "";

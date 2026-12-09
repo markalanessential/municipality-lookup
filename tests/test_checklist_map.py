@@ -41,3 +41,12 @@ def test_header_blanks():
     for k in ("deceased", "dod", "fd", "contract", "dob", "chapel"):
         assert MAP["header"][k]
     assert {b["p"] for b in MAP["header"]["deceased"]} == {1, 2}
+
+
+def test_ck_req_column_never_filled():
+    """Mark: the Ck. Req. column is someone else's job, so it always prints blank."""
+    js = (SRC.parents[1] / "js")
+    core = (js / "ck-core.js").read_text()
+    app = (js / "ck-app.js").read_text()
+    assert 'for (const k of ["ord", "paid"])' in core
+    assert "Ck. Req." not in app

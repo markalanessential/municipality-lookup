@@ -78,7 +78,8 @@
       if (it.kind === "merch") {
         const ch = String(v.charge || "").trim();
         if (ch) text(it.charge.p, it.charge.x0, it.charge.x1, it.charge.base, ch);
-        for (const k of ["ord", "ck", "paid"]) { const c = (v.cols || {})[k]; if (c && c.on) stampIn(it.cols[k], c.date, it.id + k); }
+        // Ck. Req. is never filled in by this tool (someone else's job)
+        for (const k of ["ord", "paid"]) { const c = (v.cols || {})[k]; if (c && c.on) stampIn(it.cols[k], c.date, it.id + k); }
       }
       if (it.kind === "box" && v.on) check(it.box, it.id);
       if (it.kind === "notes" && v.text) {
