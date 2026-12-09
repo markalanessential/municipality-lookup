@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Obituary · Funeral Buddy</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d7377">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Funeral Buddy">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/fb.css">
+<style>
+textarea.big{min-height:170px;resize:vertical;font-weight:400;line-height:1.45}
+textarea.out{min-height:420px;resize:vertical;font-weight:400;line-height:1.55;font-size:1.02rem}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.opts .full{grid-column:1/-1}
+.seg.wide{display:flex;width:100%}
+.seg.wide button{flex:1}
+.wc{color:var(--mut);font-size:.82rem;font-weight:500;text-transform:none;letter-spacing:0}
+@media(max-width:600px){.opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="back" href="/">&#8592; All tools</a>
+  <div class="brand"><img class="logo" src="/static/icons/logo.svg" width="44" height="44" alt="">
+    <div><h1>Obituary</h1><p class="subhead">Paste family notes or a draft, get a polished obituary.</p></div></div>
+</div></header>
+<main class="wrap">
+  <div id="msg" class="msg hide"></div>
+  <div class="card sec-card">
+    <h3>Family notes or draft</h3>
+    <textarea id="notes" class="big" placeholder="Paste family notes, a questionnaire, or a rough draft…" autocomplete="off"></textarea>
+    <div class="opts">
+      <div><span class="lab" style="display:block;font-size:.76rem;font-weight:600;color:var(--mut);margin-bottom:4px">Tone</span>
+        <div class="seg wide" id="tone"><button type="button" data-v="traditional" class="on">Traditional</button><button type="button" data-v="warm">Warm</button><button type="button" data-v="brief">Brief</button></div></div>
+      <div><label for="length" style="display:block;font-size:.76rem;font-weight:600;color:var(--mut);margin-bottom:4px">Target length (optional)</label>
+        <input type="text" id="length" placeholder="e.g. 300 words" autocomplete="off"></div>
+      <div class="full"><label for="extra" style="display:block;font-size:.76rem;font-weight:600;color:var(--mut);margin-bottom:4px">Extra instructions (optional)</label>
+        <input type="text" id="extra" placeholder="e.g. include the military service up front" autocomplete="off"></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button type="button" id="go" class="big-btn">Write obituary</button></div>
+    <p class="note">Nothing is saved. The text is sent to the AI service only to write the obituary. Closing or refreshing the page erases it.</p>
+  </div>
+
+  <div id="result" class="hide">
+    <div class="card sec-card">
+      <h3><span>Obituary <span class="wc" id="wc"></span></span><button type="button" class="sec" id="copy">Copy</button></h3>
+      <textarea id="out" class="out" aria-label="Obituary"></textarea>
+      <p class="note">You can edit the text directly. Anything in [brackets] is a detail that was missing.</p>
+    </div>
+    <div class="card sec-card">
+      <h3>Revise</h3>
+      <input type="text" id="rev" placeholder="e.g. shorter · move the service info to the end" autocomplete="off">
+      <div class="row" style="margin-top:10px"><button type="button" id="revGo" class="big-btn">Revise</button></div>
+    </div>
+  </div>
+</main>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  let tone="traditional";
+  $("tone").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tone=b.dataset.v;$("tone").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));});
+  function msg(t){const m=$("msg");if(!t){m.classList.add("hide");return}m.classList.remove("hide");m.textContent=t;}
+  function words(){const n=($("out").value.trim().match(/\S+/g)||[]).length;$("wc").textContent=n?`· ${n} words`:"";}
+  $("out").addEventListener("input",words);
+  async function call(body,btn,label){
+    btn.disabled=true;btn.innerHTML='<span class="spin"></span> Working…';msg("");
+    try{
+      const r=await fetch("/api/obituary",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
+      if(r.status===401){msg("You’re logged out. Reload the page and enter the password.");return null}
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok){msg(typeof j.detail==="string"?j.detail:"Something went wrong. Try again.");return null}
+      return j.obituary;
+    }catch(e){msg("Couldn’t reach the server. Check your connection and try again.");return null}
+    finally{btn.disabled=false;btn.textContent=label}
+  }
+  const opts=()=>({tone,length:$("length").value.trim(),extra:$("extra").value.trim()});
+  $("go").addEventListener("click",async()=>{
+    const notes=$("notes").value.trim();
+    if(notes.length<10){msg("Paste the family notes or a draft first.");$("notes").focus();return}
+    const t=await call({notes,...opts()},$("go"),"Write obituary");
+    if(t){$("out").value=t;$("result").classList.remove("hide");words();$("result").scrollIntoView({behavior:"smooth",block:"start"});}
+  });
+  async function revise(){
+    const ins=$("rev").value.trim();if(!ins){$("rev").focus();return}
+    const t=await call({notes:$("notes").value.trim(),previous:$("out").value,instruction:ins,...opts()},$("revGo"),"Revise");
+    if(t){$("out").value=t;$("rev").value="";words();$("out").scrollIntoView({behavior:"smooth",block:"start"});}
+  }
+  $("revGo").addEventListener("click",revise);
+  $("rev").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();revise()}});
+  $("copy").addEventListener("click",async e=>{
+    const b=e.currentTarget,txt=$("out").value;
+    try{await navigator.clipboard.writeText(txt)}catch(err){$("out").select();document.execCommand("copy")}
+    const o=b.textContent;b.textContent="Copied ✓";setTimeout(()=>b.textContent=o,1300);
+  });
+})();
+</script>
+</body>
+</html>

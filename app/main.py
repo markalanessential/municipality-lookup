@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, beacon, fcs_parse, gemini, lookup as lk
+from . import auth, beacon, fcs_parse, gemini, lookup as lk, obit
 
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="Funeral Buddy", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None,
@@ -68,6 +68,38 @@ async def first_call_parse(request: Request):
     except gemini.AIError as e:
         return JSONResponse({"detail": str(e)}, status_code=e.status)
     return JSONResponse({"fields": fields}, headers={"Cache-Control": "no-store"})
+
+
+def _no_store_json(content, status=200):
+    return JSONResponse(content, status_code=status, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/obituary", include_in_schema=False)
+async def obituary_api(request: Request):
+    """Notes -> obituary (or revise a previous one). Nothing is stored or logged."""
+    if not gemini.allowed(auth._ip(request)):
+        return _no_store_json({"detail": "Too many requests this hour. Try again later."}, 429)
+    try:
+        b = await request.json()
+        assert isinstance(b, dict)
+    except Exception:
+        raise HTTPException(400, "Bad request")
+    g = lambda k, n: str(b.get(k) or "").strip()[:n]
+    notes, previous, instruction = g("notes", 20000), g("previous", 20000), g("instruction", 2000)
+    if not notes and not (previous and instruction):
+        raise HTTPException(400, "Paste the family notes or a draft first.")
+    try:
+        text = await obit.write(notes, g("tone", 20), g("length", 60), g("extra", 2000), previous, instruction)
+    except gemini.AIError as e:
+        return _no_store_json({"detail": str(e)}, e.status)
+    if not text:
+        return _no_store_json({"detail": "The AI returned an empty result. Try again."}, 502)
+    return _no_store_json({"obituary": text})
+
+
+@app.get("/obituary", include_in_schema=False)
+async def obituary_page():
+    return FileResponse(STATIC / "obituary.html", headers=NOSTORE)
 
 
 @app.get("/healthz")
