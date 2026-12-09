@@ -147,38 +147,43 @@
     }
   });
 
-  // ---- paste call text: fill obvious fields only if empty ----
-  function parsePaste(txt) {
-    const out = {}, set = (k, v) => { if (v && !S[k]) out[k] = v; };
-    const phones = [...txt.matchAll(/(?<!\d)\(?(\d{3})\)?[\s.\-]*(\d{3})[\s.\-]*(\d{4})(?!\d)/g)].map(m => `${m[1]}-${m[2]}-${m[3]}`);
-    set("caller_phone", phones[0]); set("nok_phone", phones[1] || phones[0]); set("nok_alt_phone", phones[2]);
-    const dm = /\b(?:dob|d\.o\.b\.?|born|date of birth)\b\D{0,6}(\d{1,2})[\s\/\-.](\d{1,2})[\s\/\-.](\d{2,4})/i.exec(txt);
-    if (dm) { let y = dm[3]; if (y.length === 2) y = (+y > 26 ? "19" : "20") + y; set("dob", `${pad(dm[1])}/${pad(dm[2])}/${y}`);
-      const n = new Date(); let age = n.getFullYear() - +y; if (n.getMonth() + 1 < +dm[1] || (n.getMonth() + 1 === +dm[1] && n.getDate() < +dm[2])) age--;
-      if (age > 0 && age < 120) set("age", String(age)); }
-    const tm = /(?:time of death|tod|t\.o\.d\.?)\D{0,4}(\d{1,2}:\d{2}|\d{3,4}|\d{1,2})\s*([ap])?\.?m?\b/i.exec(txt);
-    if (tm) { let t = tm[1];
-      if (!t.includes(":")) t = t.length >= 3 ? t.slice(0, -2) + ":" + t.slice(-2) : t + ":00";
-      set("dod_time", t.replace(/^0+(?=\d)/, "")); if (tm[2]) out.dod_ampm = tm[2].toLowerCase() === "a" ? "AM" : "PM"; }
-    const sm = /\b(\d{3})[\s\-]?(\d{2})[\s\-]?(\d{4})\b(?=.*ssn)|ssn\D{0,4}(\d{3})\D?(\d{2})\D?(\d{4})/i.exec(txt);
-    if (sm && sm[4]) set("ssn", `${sm[4]}/${sm[5]}/${sm[6]}`);
-    const zm = /\b(\d{5})\b(?!\d)/.exec(txt.replace(/\d{3}[\s.\-]\d{3}[\s.\-]\d{4}/g, ""));
-    const lines = txt.split(/\n/).map(s => s.trim()).filter(Boolean);
-    if (/\bveteran\b/i.test(txt)) out.__veteran = true;
-    if (/\bcremation\b/i.test(txt)) set("service_type", "Cremation"); else if (/\bburial\b/i.test(txt)) set("service_type", "Burial");
-    if (/\bprearranged\b|\bpre-arranged\b/i.test(txt)) { const pm = /pre-?arranged\D{0,6}(yes|no|y|n)\b/i.exec(txt); if (pm) set("prearranged", /^y/i.test(pm[1]) ? "Y" : "N"); }
-    if (/\bmale\b|\bfemale\b/i.test(txt)) set("sex", /\bfemale\b/i.test(txt) ? "Female" : "Male");
-    void zm; void lines;
-    return out;
+  // ---- paste call text -> AI parse (server) -> fill form -> preview ----
+  function showMsg(text, ok) {
+    const m = $("msg"); m.classList.remove("hide");
+    m.style.background = ok ? "#ecfdf3" : ""; m.style.color = ok ? "#067647" : "";
+    m.textContent = text;
   }
-  $("pasteGo").addEventListener("click", () => {
-    const out = parsePaste($("pasteBox").value);
-    if (out.__veteran) { CL.veteran = true; delete out.__veteran; }
-    Object.assign(S, out); sync();
-    const n = Object.keys(out).length;
-    const m = $("msg"); m.classList.remove("hide"); m.style.background = "#ecfdf3"; m.style.color = "#067647";
-    m.textContent = n ? `Filled ${n} field${n > 1 ? "s" : ""} — check them below and add the rest.` : "Nothing obvious to fill in — type the fields below.";
-    window.scrollTo({ top: $("form").offsetTop - 10, behavior: "smooth" });
+  function applyParsed(f) {
+    // start fresh from defaults so an earlier call never bleeds into this one
+    Object.keys(S).forEach(k => delete S[k]); Object.keys(CL).forEach(k => delete CL[k]);
+    nowDefaults();
+    ["home", "removal", "nok"].forEach(p => { S[p + "_state"] = "NY"; });
+    Object.keys(f || {}).forEach(k => {
+      if (k === "notes") { (f.notes || []).slice(0, 4).forEach((n, i) => { S["note" + i] = n; }); }
+      else if (k === "checklist") { Object.assign(CL, f.checklist || {}); }
+      else S[k] = f[k];
+    });
+    sync();
+  }
+  $("pasteGo").addEventListener("click", async () => {
+    const text = $("pasteBox").value.trim();
+    if (text.length < 5) { showMsg("Paste the call text first."); $("pasteBox").focus(); return; }
+    const btn = $("pasteGo"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Reading the call…';
+    $("msg").classList.add("hide");
+    try {
+      const r = await fetch("/api/first-call/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), cache: "no-store" });
+      if (r.status === 401) { showMsg("You’re logged out. Reload the page and enter the password."); return; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { showMsg(typeof j.detail === "string" ? j.detail : "Couldn’t read the call. Try again."); return; }
+      applyParsed(j.fields || {});
+      if (!(S.deceased_name || "").trim()) {
+        showMsg("I couldn’t find the deceased’s name in that text. Add it under “Edit fields”, then tap Update preview.");
+        $("editDetails").open = true; return;
+      }
+      await makeSheet(btn);
+    } catch (e) {
+      showMsg("Couldn’t reach the server. Check your connection and try again.");
+    } finally { btn.disabled = false; btn.textContent = "Make sheet"; }
   });
 
   // ---- sheet data / file names ----
@@ -198,12 +203,12 @@
   let seq = {}; // per-page-session counter so re-generating the same person never reuses a file name
   let cur = null; // {blob,file,url,imgUrl}
 
-  async function makeSheet() {
+  async function makeSheet(fromBtn) {
     const name = (S.deceased_name || "").trim();
     const m = $("msg"); m.style.background = ""; m.style.color = "";
-    if (!name) { m.classList.remove("hide"); m.textContent = "Enter the deceased’s name first — it’s used in the PDF name so sheets never get mixed up."; $("i_deceased_name").focus(); return; }
+    if (!name) { m.classList.remove("hide"); m.textContent = "Enter the deceased’s name first — it’s used in the PDF name so sheets never get mixed up."; $("editDetails").open = true; $("i_deceased_name").focus(); return; }
     m.classList.add("hide");
-    const btn = $("make"); btn.disabled = true; btn.textContent = "Making sheet…";
+    const btn = fromBtn instanceof HTMLElement ? fromBtn : $("make"); const label = btn.textContent; btn.disabled = true; btn.textContent = "Making sheet…";
     try {
       const data = sheetData();
       const r = await FCS.rasterize(data);
@@ -216,13 +221,13 @@
       cur = { file, url: URL.createObjectURL(file), imgUrl: URL.createObjectURL(r.jpeg) };
       $("fname").textContent = fname; $("fsize").textContent = Math.round(file.size / 1024) + " KB · letter size, 1 page";
       $("pimg").src = cur.imgUrl;
-      $("formView").classList.add("hide"); $("previewView").classList.remove("hide"); window.scrollTo(0, 0);
+      $("previewView").classList.remove("hide");
+      $("previewView").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
       m.classList.remove("hide"); m.textContent = "Couldn’t make the sheet: " + err.message;
-    } finally { btn.disabled = false; btn.textContent = "Preview sheet"; }
+    } finally { btn.disabled = false; btn.textContent = label; }
   }
   $("make").addEventListener("click", makeSheet);
-  $("edit").addEventListener("click", () => { $("previewView").classList.add("hide"); $("formView").classList.remove("hide"); });
   $("dl").addEventListener("click", () => {
     const a = document.createElement("a"); a.href = cur.url; a.download = cur.file.name; document.body.appendChild(a); a.click(); a.remove();
   });

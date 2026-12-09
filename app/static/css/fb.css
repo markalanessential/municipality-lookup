@@ -65,3 +65,12 @@ footer{font-size:.78rem;color:#7b8594;text-align:center;padding:8px 20px 36px;ma
 .fname{font-weight:700;word-break:break-word}
 .msg{padding:12px 14px;border-radius:12px;background:var(--badbg);color:var(--bad);font-size:.92rem;margin:0 0 12px}
 @media(max-width:600px){.wrap{padding:0 14px}header{padding:18px 0 4px}h1{font-size:1.35rem}.tools{gap:10px}.tool{padding:16px}.card{padding:16px}}
+
+.big-btn{width:100%;padding:18px;font-size:1.15rem}
+.bigbtns{display:flex;gap:10px;margin-top:14px}
+.bigbtns button{flex:1;padding:18px 10px;font-size:1.1rem}
+details>summary{cursor:pointer;font-weight:700;color:var(--accent-dark);padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:14px;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:" ▾";float:right}
+details[open]>summary::after{content:" ▴"}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid #fff5;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(360deg)}}

@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, beacon, lookup as lk
+from . import auth, beacon, fcs_parse, gemini, lookup as lk
 
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="Funeral Buddy", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None,
@@ -47,6 +47,27 @@ async def api_beacon():
     return {"counties": beacon.coverage_table(),
             "note": "Beacon sits behind a bot challenge, so this app only builds links. 'listed' = URL seen in public "
                     "search results; 'reported' = county uses Beacon per NY directories, App name inferred."}
+
+
+@app.post("/api/first-call/parse", include_in_schema=False)
+async def first_call_parse(request: Request):
+    """Pasted call text -> First Call Sheet fields (Gemini). Nothing is stored or logged."""
+    if not gemini.allowed(auth._ip(request)):
+        return JSONResponse({"detail": "Too many requests this hour. Try again later."}, status_code=429)
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "Bad request")
+    text = str(body.get("text", "")).strip() if isinstance(body, dict) else ""
+    if len(text) < 5:
+        raise HTTPException(400, "Paste the call text first.")
+    if len(text) > 8000:
+        raise HTTPException(400, "That text is too long.")
+    try:
+        fields = await fcs_parse.parse_call(text)
+    except gemini.AIError as e:
+        return JSONResponse({"detail": str(e)}, status_code=e.status)
+    return JSONResponse({"fields": fields}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/healthz")

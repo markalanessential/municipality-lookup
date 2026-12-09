@@ -23,31 +23,35 @@
     <div><h1>First Call Sheet</h1><p class="subhead">Fill it in, check the preview, share the PDF.</p></div></div>
 </div></header>
 <main class="wrap">
-  <div id="formView">
-    <div id="msg" class="msg hide"></div>
-    <div class="card paste sec-card">
-      <h3>Paste call text <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--mut)">optional</span></h3>
-      <textarea id="pasteBox" placeholder="Paste or type the call here — phone numbers, DOB, time of death, etc. get filled in for you." autocomplete="off"></textarea>
-      <div class="row"><button type="button" class="sec" id="pasteGo">Fill in what I can</button></div>
-    </div>
-    <form id="form" autocomplete="off"></form>
-    <p class="note">Nothing you enter here is saved or sent anywhere &mdash; the PDF is made in your browser, and closing or refreshing this page erases the form.</p>
-    <div class="actionbar"><button type="button" id="make">Preview sheet</button></div>
+  <div id="msg" class="msg hide"></div>
+  <div class="card paste sec-card">
+    <h3>Paste call text</h3>
+    <textarea id="pasteBox" placeholder="Paste the call here (from texts, email, notes)…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="row"><button type="button" id="pasteGo" class="big-btn">Make sheet</button></div>
+    <p class="note">One tap: the text is read by AI to fill the sheet, then the preview appears. Nothing is saved.</p>
   </div>
 
   <div id="previewView" class="hide">
     <div class="card preview">
-      <div class="lbl" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#6b7789;font-weight:700;margin-bottom:8px">File</div>
+      <div class="lbl" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#6b7789;font-weight:700;margin-bottom:8px">Your sheet</div>
       <div class="fname" id="fname"></div>
       <div class="note" id="fsize"></div>
+      <div class="bigbtns">
+        <button type="button" id="share">Share PDF</button>
+        <button type="button" class="sec" id="dl">Download PDF</button>
+      </div>
     </div>
     <div class="card preview"><img id="pimg" alt="First call sheet preview"></div>
-    <div class="actionbar">
-      <button type="button" class="sec" id="edit">&#8592; Edit</button>
-      <button type="button" id="share">Share PDF</button>
-    </div>
-    <div style="text-align:center;margin-bottom:24px"><button type="button" class="sec" id="dl">Download PDF</button></div>
   </div>
+
+  <div id="formView">
+    <details id="editDetails">
+      <summary>Edit fields (optional)</summary>
+      <form id="form" autocomplete="off"></form>
+      <div class="actionbar"><button type="button" id="make">Update preview</button></div>
+    </details>
+  </div>
+  <p class="note" style="text-align:center">Nothing you enter is saved on this device. The pasted text is sent to the AI service only to fill the sheet and isn’t stored. Closing or refreshing the page erases everything.</p>
 </main>
 <script src="/static/js/fcs-render.js"></script>
 <script src="/static/js/fcs-form.js"></script>
