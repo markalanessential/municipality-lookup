@@ -99,7 +99,7 @@ def login_submit(request: Request, passcode: str):
         q.popleft()
     if len(q) >= 8:
         return login_page(request, "Too many tries. Wait a few minutes and try again.")
-    if _stored() and check_passcode(passcode.strip()):
+    if _stored() and check_passcode(passcode.strip().lower()):
         q.clear()
         nxt = _safe_next(request.query_params.get("next", "/"))
         r = RedirectResponse(nxt, status_code=303)
