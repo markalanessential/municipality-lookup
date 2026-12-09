@@ -24,6 +24,7 @@
   $("ini").value = st.initials;
   $("ini").addEventListener("input", () => {
     st.initials = $("ini").value.toUpperCase().replace(/[^A-Z.\- ]/g, "").slice(0, 4);
+    if ($("ini").value !== st.initials) $("ini").value = st.initials;
     try { localStorage.setItem(INI_KEY, st.initials); } catch (e) {}
     document.querySelectorAll(".stampchip,.colbtn .d").forEach(refreshChipText);
     changed(null);
@@ -174,6 +175,7 @@
     if (loc && loc.p !== pvPageNo) setPvPage(loc.p);
     $("pvSvg").innerHTML = CK.overlaySvg(MAP, st, pvPageNo, measure);
     if (loc && !$("pv").classList.contains("whole")) {
+      loc.x = loc.x < 300 ? 152 : 440;  // centre the whole table column so the printed label and the mark are both in view
       const pv = $("pv"), inner = $("pvInner"), W = inner.clientWidth, H = W * 792 / 612;
       pv.scrollTo({ left: Math.max(0, loc.x / 612 * W - pv.clientWidth / 2), top: Math.max(0, loc.y / 792 * H - pv.clientHeight / 2), behavior: p.typing ? "auto" : "smooth" });
     }
