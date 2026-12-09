@@ -240,7 +240,8 @@
   async function share(out) {
     const file = new File([out.bytes], out.name, { type: "application/pdf" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: out.name.replace(/\.pdf$/, "") }); } catch (e) { if (e.name !== "AbortError") download(out); }
+      // Files only: with a title/text/url alongside, iOS hands some apps (Gmail) the text instead of the PDF.
+      try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") download(out); }
     } else download(out);
   }
 

@@ -227,7 +227,7 @@
       const base = "First Call - " + surname(name);
       const n = (seq[base] = (seq[base] || 0) + 1);
       const fname = (n > 1 ? `${base} (${n})` : base) + ".pdf";
-      const pdf = await FCS.makePdf(r.jpeg, r.width, r.height, "First Call Sheet - " + name);
+      const pdf = await FCS.makePdf(r.canvas, r.width, r.height, "First Call Sheet - " + name);
       const file = new File([pdf], fname, { type: "application/pdf" });
       if (cur) { URL.revokeObjectURL(cur.url); URL.revokeObjectURL(cur.imgUrl); }
       cur = { file, url: URL.createObjectURL(file), imgUrl: URL.createObjectURL(r.jpeg) };
@@ -247,7 +247,8 @@
   $("share").addEventListener("click", async () => {
     if (!cur) return;
     try {
-      if (navigator.canShare && navigator.canShare({ files: [cur.file] })) await navigator.share({ files: [cur.file], title: cur.file.name });
+      // Files only: with a title/text/url alongside, iOS hands some apps (Gmail) the text instead of the PDF.
+      if (navigator.canShare && navigator.canShare({ files: [cur.file] })) await navigator.share({ files: [cur.file] });
       else $("dl").click();
     } catch (e) { if (e.name !== "AbortError") $("dl").click(); }
   });

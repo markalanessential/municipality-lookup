@@ -138,10 +138,86 @@
     } finally { frame.remove(); }
   }
 
-  /* ---- minimal PDF writer: one US-Letter page with the JPEG full-bleed + document title ---- */
+  /* ---- compact page image: the sheet only uses the light-blue paper, black print and blue handwriting,
+     so each pixel is stored as "which ink, how much of it" in a 4-bit palette (still 300 dpi).
+     Palette: 0 paper, 1..(NK-1) black levels, NK..(NK+NB-2) blue levels. ---- */
+  const PAPER = [213, 230, 238], BLACK = [0, 0, 0], BLUE = [26, 42, 108];
+  const NK = 8, NB = 8;
+  function inkPalette() {
+    const pal = [PAPER];
+    for (let i = 1; i < NK; i++) pal.push(PAPER.map((c, k) => c + (BLACK[k] - c) * i / (NK - 1)));
+    for (let i = 1; i < NB; i++) pal.push(PAPER.map((c, k) => c + (BLUE[k] - c) * i / (NB - 1)));
+    return pal.map(c => c.map(Math.round));
+  }
+  function indexPixels(rgba, n) {
+    const idx = new Uint8Array(n);
+    const dk = Math.hypot(PAPER[0] - BLACK[0], PAPER[1] - BLACK[1], PAPER[2] - BLACK[2]);
+    const db = Math.hypot(PAPER[0] - BLUE[0], PAPER[1] - BLUE[1], PAPER[2] - BLUE[2]);
+    const uk = [(PAPER[0] - BLACK[0]) / dk, (PAPER[1] - BLACK[1]) / dk, (PAPER[2] - BLACK[2]) / dk];
+    const ub = [(PAPER[0] - BLUE[0]) / db, (PAPER[1] - BLUE[1]) / db, (PAPER[2] - BLUE[2]) / db];
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const dr = PAPER[0] - rgba[j], dg = PAPER[1] - rgba[j + 1], dbv = PAPER[2] - rgba[j + 2];
+      let tk = (dr * uk[0] + dg * uk[1] + dbv * uk[2]) / dk, tb = (dr * ub[0] + dg * ub[1] + dbv * ub[2]) / db;
+      tk = tk < 0 ? 0 : tk > 1 ? 1 : tk; tb = tb < 0 ? 0 : tb > 1 ? 1 : tb;
+      const ek = (dr - tk * (PAPER[0] - BLACK[0])) ** 2 + (dg - tk * (PAPER[1] - BLACK[1])) ** 2 + (dbv - tk * (PAPER[2] - BLACK[2])) ** 2;
+      const eb = (dr - tb * (PAPER[0] - BLUE[0])) ** 2 + (dg - tb * (PAPER[1] - BLUE[1])) ** 2 + (dbv - tb * (PAPER[2] - BLUE[2])) ** 2;
+      if (eb < ek) { const l = Math.round(tb * (NB - 1)); idx[i] = l === 0 ? 0 : l + NK - 1; }
+      else idx[i] = Math.round(tk * (NK - 1));
+    }
+    return idx;
+  }
+  /* PNG-style row filters + deflate (zlib format, what PDF /FlateDecode expects). */
+  function paeth(a, b, c) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); return pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+  function filteredRows(idx, w, h) {
+    const stride = (w + 1) >> 1, out = new Uint8Array((stride + 1) * h), rows = [];
+    for (let y = 0; y < h; y++) {
+      const row = new Uint8Array(stride), src = y * w;
+      for (let x = 0; x < w; x += 2) row[x >> 1] = (idx[src + x] << 4) | (x + 1 < w ? idx[src + x + 1] : 0);
+      rows.push(row);
+    }
+    const zero = new Uint8Array(stride), cand = [0, 1, 2, 3, 4].map(() => new Uint8Array(stride));
+    for (let y = 0; y < h; y++) {
+      const row = rows[y], up = y ? rows[y - 1] : zero;
+      let best = 0, bestScore = Infinity;
+      for (let f = 0; f < 5; f++) {
+        const o = cand[f]; let score = 0;
+        for (let i = 0; i < stride; i++) {
+          const a = i ? row[i - 1] : 0, b = up[i], c = i ? up[i - 1] : 0, x = row[i];
+          const v = f === 0 ? x : f === 1 ? x - a : f === 2 ? x - b : f === 3 ? x - ((a + b) >> 1) : x - paeth(a, b, c);
+          o[i] = v & 255; const sv = o[i] > 127 ? 256 - o[i] : o[i]; score += sv;
+        }
+        if (score < bestScore) { bestScore = score; best = f; }
+      }
+      const base = y * (stride + 1);
+      out[base] = best;
+      if (best === 0) out.set(row, base + 1); else out.set(cand[best], base + 1);
+    }
+    return { data: out, stride };
+  }
+  async function deflate(bytes) {
+    const cs = new CompressionStream("deflate");
+    const w = cs.writable.getWriter(); w.write(bytes); w.close();
+    return new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  }
+  async function compactImage(canvas) {
+    if (typeof CompressionStream === "undefined") return null;
+    const w = canvas.width, h = canvas.height;
+    const rgba = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+    const idx = indexPixels(rgba, w * h);
+    const { data } = filteredRows(idx, w, h);
+    const z = await deflate(data);
+    const pal = inkPalette();
+    const hex = pal.map(c => c.map(v => v.toString(16).padStart(2, "0")).join("")).join("");
+    return { data: z, w, h, colors: pal.length, palette: hex, predictor: 15 };
+  }
+
+  /* ---- minimal PDF writer: one US-Letter page with the page image full-bleed + document title ---- */
   function utf16hex(s) { let h = "FEFF"; for (let i = 0; i < s.length; i++) h += s.charCodeAt(i).toString(16).padStart(4, "0"); return "<" + h + ">"; }
-  async function makePdf(jpegBlob, w, h, title) {
-    const jpeg = new Uint8Array(await jpegBlob.arrayBuffer());
+  async function makePdf(src, w, h, title) {
+    // src: canvas (compact indexed image) or a JPEG blob (fallback for old browsers)
+    let img = null;
+    if (src && src.getContext) { try { img = await compactImage(src); } catch (e) { img = null; } }
+    const jpeg = img ? null : new Uint8Array(await (src.getContext ? await new Promise(r => src.toBlob(r, "image/jpeg", 0.93)) : src).arrayBuffer());
     const enc = new TextEncoder(); const parts = []; const offsets = []; let len = 0;
     const push = b => { const u = typeof b === "string" ? enc.encode(b) : b; parts.push(u); len += u.length; };
     const obj = (n, body) => { offsets[n] = len; push(`${n} 0 obj\n`); push(body); push("\nendobj\n"); };
@@ -151,8 +227,16 @@
     obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>");
     const content = "q 612 0 0 792 0 0 cm /Im0 Do Q";
     obj(4, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-    offsets[5] = len; push(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
-    push(jpeg); push("\nendstream\nendobj\n");
+    offsets[5] = len;
+    if (img) {
+      const stride = (img.w + 1) >> 1;
+      push(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace [/Indexed /DeviceRGB ${img.colors - 1} <${img.palette}>] /BitsPerComponent 4 /DecodeParms << /Predictor ${img.predictor} /Colors 1 /BitsPerComponent 4 /Columns ${img.w} >> /Filter /FlateDecode /Length ${img.data.length} >>\nstream\n`);
+      push(img.data);
+    } else {
+      push(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
+      push(jpeg);
+    }
+    push("\nendstream\nendobj\n");
     obj(6, `<< /Title ${utf16hex(title)} /Producer (Funeral Buddy) >>`);
     const xref = len;
     push("xref\n0 7\n0000000000 65535 f \n");
