@@ -6,6 +6,12 @@ Multi-tool web app for a funeral director's workday (mobile-first PWA, passcode-
   is a port of `generate.py`; the sheet is laid out with the same template/CSS, rasterized at 300 dpi and wrapped in a PDF).
   Case data never leaves the device and is not stored (no localStorage, no cookies, no server calls with case data).
   PDFs are named `First Call - <Surname>.pdf` (title `First Call Sheet - <Full name>`).
+* **Digital Checklist** (`/checklist`) – tap list for the NFSGI Case Record Checklist; taps stamp `initials m/d/yy`
+  (Caveat, ink #1a2a6c) onto the **original** 2-page form with pdf-lib in the browser (`app/static/js/ck-core.js`,
+  `ck-app.js`). Coordinates live in `app/static/checklist/map.js`, generated from the form by
+  `tools/build_checklist_map.py` (ruled lines + text boxes). `form.pdf` is the original with the stray filled-in text
+  removed from its content stream. Two views: tap list (form shown after "Make PDF") or live preview. Only the
+  initials are kept (localStorage). PDFs are named `Checklist - <Surname>.pdf` (title the same).
 
 Add a tool: add a card to `TOOLS` in `app/static/home.html` and a page route in `app/main.py`.
 

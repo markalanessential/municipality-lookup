@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Digital Checklist · Funeral Buddy</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d7377">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Funeral Buddy">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/fb.css">
+<link rel="stylesheet" href="/static/css/checklist.css">
+</head>
+<body class="mode-a">
+<header><div class="wrap">
+  <a class="back" href="/">&#8592; All tools</a>
+  <div class="brand"><img class="logo" src="/static/icons/logo.svg" width="44" height="44" alt="">
+    <div><h1>Digital Checklist</h1><p class="subhead">Tap an item to initial &amp; date it. Your marks land on the original case record checklist.</p></div></div>
+</div></header>
+<div class="layout">
+<main class="wrap list">
+  <div class="card sec-card">
+    <h3>Case</h3>
+    <div class="fg">
+      <div class="f"><label for="h_deceased">Deceased</label><input type="text" id="h_deceased" data-h="deceased" placeholder="Full name" autocomplete="off" autocapitalize="words"></div>
+      <div class="f h"><label for="h_contract">Contract #</label><input type="text" id="h_contract" data-h="contract" autocomplete="off"></div>
+      <div class="f h"><label for="h_fd">FD</label><input type="text" id="h_fd" data-h="fd" autocomplete="off" autocapitalize="words"></div>
+      <div class="f h"><label for="h_chapel">Chapel</label><input type="text" id="h_chapel" data-h="chapel" autocomplete="off" autocapitalize="words"></div>
+      <div class="f h"><label for="h_crem_id">Cremation ID</label><input type="text" id="h_crem_id" data-h="crem_id" autocomplete="off"></div>
+      <div class="f h"><label for="h_dob">DOB</label><input type="text" id="h_dob" data-h="dob" placeholder="m/d/yy" inputmode="numeric" autocomplete="off"></div>
+      <div class="f h"><label for="h_dod">DOD</label><input type="text" id="h_dod" data-h="dod" placeholder="m/d/yy" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <div class="me">
+      <div><label for="ini">Your initials</label><input type="text" id="ini" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="MD"></div>
+      <div><label for="day">Date for new marks</label><input type="date" id="day"></div>
+    </div>
+    <div class="viewrow">
+      <span class="lab">View</span>
+      <div class="seg" id="mode"><button type="button" data-v="a" class="on">Tap list</button><button type="button" data-v="b">Live preview</button></div>
+    </div>
+    <p class="note" id="modeNote">Tap list: just the checklist. The filled form appears when you tap “Make PDF”.</p>
+  </div>
+  <div id="msg" class="msg hide"></div>
+  <div id="sections"></div>
+  <div class="actionbar">
+    <button type="button" class="sec" id="reset">New case</button>
+    <button type="button" id="gen">Make PDF</button>
+  </div>
+  <div id="result" class="hide"></div>
+  <p class="note" style="margin-bottom:28px">Nothing is uploaded or saved — the PDF is built on this phone. Only your initials are remembered on this device. Refreshing the page clears the checklist.</p>
+</main>
+<aside class="pv-wrap" id="pvWrap" aria-label="Live preview">
+  <div class="pv-bar"><div class="seg" id="pvPage"><button type="button" data-p="1" class="on">Page 1</button><button type="button" data-p="2">Page 2</button></div>
+    <button type="button" class="sec pv-zoom" id="pvZoom" aria-label="Zoom">Whole page</button></div>
+  <div class="pv" id="pv"><div class="pvpage" id="pvInner"><img id="pvImg" src="/static/checklist/page-1.png" alt="Checklist page preview"><svg id="pvSvg" viewBox="0 0 612 792" preserveAspectRatio="none"></svg></div></div>
+</aside>
+</div>
+<script src="/static/checklist/map.js"></script>
+<script src="/static/js/ck-core.js"></script>
+<script src="/static/js/ck-app.js"></script>
+</body>
+</html>

@@ -156,3 +156,8 @@ async def lookup_page():
 @app.get("/first-call", include_in_schema=False)
 async def first_call_page():
     return FileResponse(STATIC / "first-call.html", headers=NOSTORE)
+
+
+@app.get("/checklist", include_in_schema=False)
+async def checklist_page():
+    return FileResponse(STATIC / "checklist.html", headers=NOSTORE)
