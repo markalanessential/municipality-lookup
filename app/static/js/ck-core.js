@@ -25,6 +25,33 @@
   const BASE = 10.5, MIN = 6.2;
   function fit(measure, str, maxW, size) { let s = size || BASE; while (s > MIN && measure(str, s) > maxW) s -= 0.25; return s; }
 
+  /* DOB / DOD: typed digits get "/" slashes, e.g. 09131943 -> 09/13/1943. A 2-digit year
+     (091343 -> 09/13/43) is kept as typed. Dates already written with "/" (9/13/1943, 6/2/38)
+     keep their parts; "-" or "." separators become "/"; an ISO 1943-09-13 becomes 09/13/1943.
+     Anything that isn't a date (letters, etc.) is left alone. */
+  function formatHeaderDate(raw) {
+    const s = String(raw == null ? "" : raw).trim();
+    if (!s || /[^\d\s\/.\-]/.test(s)) return String(raw == null ? "" : raw);
+    const iso = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/.exec(s);
+    if (iso) return `${iso[2].padStart(2, "0")}/${iso[3].padStart(2, "0")}/${iso[1]}`;
+    const parts = ["", "", ""], widths = [2, 2, 4];
+    let i = 0, ended = false; // ended: the current part was closed by a separator the user typed
+    for (const ch of s) {
+      if (/\d/.test(ch)) {
+        if (ended) { i++; ended = false; }
+        while (i < 3 && parts[i].length >= widths[i]) i++;
+        if (i > 2) break;
+        parts[i] += ch;
+      } else if (ch === "/" || ch === "-" || ch === ".") {
+        if (i < 2 && (parts[i] || ended)) { if (ended) i++; ended = true; }
+      }
+    }
+    let out = parts[0];
+    if (parts[1] || parts[2] || (ended && i === 0)) out += "/" + parts[1];   // keep a "/" the user just typed
+    if (parts[2] || (ended && i === 1)) out += "/" + parts[2];
+    return out;
+  }
+
   function todayStr(d) { d = d || new Date(); return `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(-2)}`; }
   function surname(name) {
     const parts = String(name || "").replace(/[,]/g, " ").trim().split(/\s+/).filter(p => !/^(jr|sr|ii|iii|iv|v)\.?$/i.test(p));
@@ -65,7 +92,7 @@
     };
     // header
     const H = st.header || {};
-    for (const [k, slots] of Object.entries(map.header)) for (const b of slots) text(b.p, b.x0, b.x1, b.base, H[k]);
+    for (const [k, slots] of Object.entries(map.header)) for (const b of slots) text(b.p, b.x0, b.x1, b.base, k === "dob" || k === "dod" ? formatHeaderDate(H[k]) : H[k]);
     for (const sec of map.sections) for (const it of sec.items) {
       const v = (st.items || {})[it.id] || {};
       if (it.fields) for (const f of it.fields) {
@@ -126,5 +153,5 @@
       ? `<text x="${o.x.toFixed(2)}" y="${o.base.toFixed(2)}" font-size="${o.size}" fill="${INK}" font-family="CkCaveat">${esc(o.s)}</text>`
       : `<path d="${o.d}" fill="none" stroke="${INK}" stroke-width="${o.w}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
   }
-  g.CK = { buildOps, makePdf, overlaySvg, fileName, surname, todayStr };
+  g.CK = { buildOps, makePdf, overlaySvg, fileName, surname, todayStr, formatHeaderDate };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -32,8 +32,42 @@
   function refreshChipText(el) { const d = el.dataset.date; if (d) el.firstChild.nodeValue = stampTxt(d); }
 
   // ---------- header ----------
-  document.querySelectorAll("[data-h]").forEach(inp => inp.addEventListener("input", () => {
-    st.header[inp.dataset.h] = inp.value; changed(inp.dataset.h === "crem_id" ? "crem_id_row" : { header: inp.dataset.h });
+  // DOB / DOD: add the "/" slashes as digits are typed (09131943 -> 09/13/1943), keeping the caret in place.
+  const digitsBefore = (str, pos) => (String(str).slice(0, pos).match(/\d/g) || []).length;
+  function caretAfterDigits(str, n) {
+    if (n <= 0) return 0;
+    let seen = 0;
+    for (let i = 0; i < str.length; i++) if (/\d/.test(str[i])) { if (++seen === n) return i + 1; }
+    return str.length;
+  }
+  function formatDateInput(inp, e) {
+    const before = inp.value;
+    const prev = inp.dataset.datePrev == null ? "" : inp.dataset.datePrev; // value before this edit
+    const after = CK.formatHeaderDate(before);
+    inp.dataset.datePrev = after;
+    // (even when the text didn't change, e.g. retyping a month digit in "0/13/1943" -> "08/13/1943",
+    // the caret may need to hop over the slash)
+    const pos = inp.selectionStart == null ? before.length : inp.selectionStart;
+    const atEnd = pos >= before.length;
+    const n = digitsBefore(before, pos);
+    const deleting = !!(e && /^delete/.test(e.inputType || ""));
+    if (after !== before) inp.value = after;
+    let caret;
+    if (atEnd) caret = after.length;
+    else {
+      caret = caretAfterDigits(after, n);
+      // caret sat right after a separator the user typed/kept: stay after it
+      if (n > 0 && /[\/.\-]/.test(before[pos - 1] || "") && after[caret] === "/") caret++;
+      // just typed the 2nd month or day digit: hop over the slash that was added after it
+      else if (!deleting && after[caret] === "/" && digitsBefore(after, after.length) > digitsBefore(prev, prev.length)
+      && /^\d\d$/.test(after.slice(Math.max(0, caret - 2), caret))) caret++;
+    }
+    try { inp.setSelectionRange(caret, caret); } catch (err) {}
+  }
+  document.querySelectorAll("[data-h]").forEach(inp => inp.addEventListener("input", e => {
+    const k = inp.dataset.h;
+    if (k === "dob" || k === "dod") formatDateInput(inp, e);
+    st.header[k] = inp.value; changed(k === "crem_id" ? "crem_id_row" : { header: k });
   }));
 
   // ---------- build list ----------
@@ -249,7 +283,7 @@
   $("reset").addEventListener("click", () => {
     if (dirty && !confirm("Clear this checklist and start a new case? (Your initials stay.)")) return;
     const ini = st.initials; st = fresh(); st.initials = ini; dirty = false;
-    document.querySelectorAll("[data-h]").forEach(i => i.value = "");
+    document.querySelectorAll("[data-h]").forEach(i => { i.value = ""; delete i.dataset.datePrev; });
     document.querySelectorAll("#sections input, #sections textarea").forEach(i => i.value = "");
     Object.keys(ITEMS).forEach(paintItem); paintCounts();
     $("result").classList.add("hide"); $("result").innerHTML = ""; msg("");
