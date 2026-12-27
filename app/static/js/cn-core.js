@@ -163,7 +163,7 @@
       }
 
       if (item.lines && is.text && status !== "na") {
-        for (const t of wrapLines(is.text, item.lines, measure, 11.8)) {
+        for (const t of wrapLines(is.text, item.lines, measure, item.font_size || 11.8)) {
           ops.push({ t: "text", x: t.x, base: t.base, s: t.s, size: t.size });
         }
       }

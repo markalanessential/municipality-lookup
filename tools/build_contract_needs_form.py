@@ -147,6 +147,8 @@ def build():
         subs: list[tuple[str, str]] | None = None,
         ui_label: str | None = None,
         placeholder: str | None = None,
+        note_lines: list[tuple[float, float, float]] | None = None,
+        font_size: float | None = None,
     ):
         end_x = put_text(x0, top_y, label)
         entry = {
@@ -172,6 +174,15 @@ def build():
             entry["lines"] = lines
             if placeholder:
                 entry["placeholder"] = placeholder
+        elif note_lines:
+            entry["lines"] = [
+                {"x0": round(lx0, 2), "x1": round(lx1, 2), "base": round(ly, 2)}
+                for lx0, lx1, ly in note_lines
+            ]
+            if placeholder:
+                entry["placeholder"] = placeholder
+        if font_size is not None:
+            entry["font_size"] = font_size
         if subs:
             entry["subs"] = sub_boxes(label, x0, top_y, subs)
         items.append(entry)
@@ -179,7 +190,16 @@ def build():
     # Left column (exact wording & spacing from photo)
     add_item("verify_clergy", "left", LEFT, 266.0, "Verify Clergy")
     add_item("contact_cemetery", "left", LEFT, 282.0, "Contact Cemetery")
-    add_item("assign_staff", "left", LEFT, 312.0, "Assign support staff for work needed")
+    add_item(
+        "assign_staff",
+        "left",
+        LEFT,
+        312.0,
+        "Assign support staff for work needed",
+        note_lines=[(76.0, 304.0, 326.8)],
+        placeholder="Staff working (from pink highlights)",
+        font_size=10.6,
+    )
     add_item("order_urn", "left", LEFT, 342.0, "Order Urn (model)", blank_end=LCOL_END, placeholder="Urn model")
     add_item("engraving", "left", LEFT, 358.0, "Engraving? (what)", blank_end=LCOL_END, placeholder="Engraving text / details")
     add_item("order_casket", "left", LEFT, 374.0, "Order Casket (model) ", blank_end=LCOL_END, placeholder="Casket model")

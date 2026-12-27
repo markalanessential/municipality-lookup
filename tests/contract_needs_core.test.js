@@ -51,7 +51,7 @@ function loadSandbox() {
     items: {
       verify_clergy: { status: "need" },
       contact_cemetery: { status: "need" },
-      assign_staff: { status: "need" },
+      assign_staff: { status: "none", text: "Mark, Dave, Sarah, Tom" },
       order_urn: { status: "need", text: "Meadow Brass Chestnut" },
       engraving: { status: "need", text: "Merle E. Dingman 1943-2026" },
       order_casket: { status: "na" },
@@ -80,7 +80,8 @@ function loadSandbox() {
   const paths = ops.filter(o => o.t === "path");
   const texts = ops.filter(o => o.t === "text");
   assert(paths.length >= 20, "Expected circle + slash paths");
-  assert(texts.length >= 16, "Expected header + item + dropoff texts");
+  assert(texts.length >= 17, "Expected header + item + dropoff + assign_staff texts");
+  assert(texts.some(t => t.s.includes("Mark, Dave, Sarah, Tom")), "assign_staff text must render even when status is none");
 
   // Generate actual PDF with pdf-lib + Caveat font
   const pdfBytes = fs.readFileSync(path.join(ROOT, "app/static/contract-needs/form.pdf"));

@@ -1,5 +1,6 @@
-"""Autofill Contract Needs form(s) from uploaded checklists, schedules, screenshots, or file-folder photos.
+"""Autofill Contract Needs form(s) from uploaded checklists, schedule book photos, screenshots, or file-folder photos.
 Nothing is stored or logged; all files stay in memory for the single request."""
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -54,50 +55,76 @@ SUB_OPTIONS = {
     "prayer_cards_dvd": ("prayer_cards", "ack_cards", "dvd"),
 }
 
+_GRAVESIDE_EMPTY_RE = re.compile(
+    r"^(?:"
+    r"none|n/?a|no|nil|null|tbd|unknown|not\s+listed|none\s+listed|"
+    r"no\s+graveside(?:\s+service)?|not\s+applicable|not\s+specified|"
+    r"[-–—./\s]+"
+    r")$",
+    re.IGNORECASE,
+)
+
 SYSTEM = """You are assisting a New York funeral director (New Comer Cremations & Funerals) filling out "Contract Needs" forms on Sunday for the Monday morning staff meeting.
 
-You will receive one or more uploaded photos, screenshots, and/or PDFs (plus optional typed notes). These may include:
+You will receive one or more uploaded photos, screenshots, and/or PDFs (plus optional typed notes). These typically include:
 1. A photo of physical case file folders with deceased names written at the top — these identify which cases need Contract Needs forms this week.
-2. A photo or screenshot of the weekly service schedule showing calling hours, funeral services, graveside services, dates/days, times, family arrival times, locations, clergy, cemeteries, etc.
-3. Filled or partially filled Case Record Checklists (PDF or photo/screenshot), contracts, or service notes.
+2. A photo of the **weekly schedule book** (columns/rows by day and date) containing the exact service details for each case.
+3. Optional filled or partially filled Case Record Checklists (PDF or photo/screenshot) or contract screenshots.
+
+SCHEDULE BOOK EXTRACTION (CRITICAL — READ CAREFULLY):
+- Carefully read the day-of-week and date headers in the weekly schedule book and match EACH deceased person's name to their exact entry (or entries across multiple days, e.g., Calling Hours on Tuesday and Funeral Service on Wednesday).
+- Copy the **exact** service details written in the schedule book for that person:
+  - ch_day, ch_time, ch_arrival, ch_location: Calling Hours / Visitation / Wake day & date, time, family arrival time, and location.
+  - fs_day, fs_time, fs_arrival, fs_location: Funeral Service / Mass / Service day & date, time, family arrival time, and location.
+  - graveside: ONLY fill this if a Graveside Service is EXPLICITLY written for that person in the schedule book or documents. If no graveside service is explicitly listed, return "" (EMPTY STRING — never write "None", "N/A", "Not listed", or guess a cemetery).
+- NEVER mix up details across different people or different days in the schedule book. If a field is not shown for that person, leave it "".
+
+PINK-HIGHLIGHTED STAFF WORKING (CRITICAL):
+- In the schedule book, names or initials highlighted in **pink** directly above a person's service details are the **staff working** that service.
+- Extract those exact pink-highlighted staff names/initials into the "assign_staff" item's "text" field (e.g., "Mark, Dave, Sarah").
+- If staff are already listed/highlighted in pink for the service, set assign_staff status to "none" (do NOT circle it, just populate its "text") with reason "Pink-highlighted staff on schedule". Only set assign_staff status to "need" if support staff clearly still needs to be assigned.
+
+LEAVE ALL OTHER TEXT BOXES COMPLETELY BLANK (CRITICAL):
+- Do NOT put any text into ANY other item's "text" field (leave text = "" for order_urn, engraving, order_casket, order_vault, military_honors, hairdresser, gratuities). The funeral director fills those in himself and does not want to erase prefilled text.
+- Do NOT put any text into "dropoff" — ALWAYS return dropoff = "".
 
 MULTI-CASE RULES:
-- If a file-folder photo shows multiple deceased names, create one entry in "cases" for EACH visible deceased name, and cross-reference each person against the weekly schedule and any uploaded checklists to populate their details.
-- If a weekly schedule shows multiple cases (and no file-folder photo narrows them down), create one entry in "cases" for each distinct case on the schedule.
-- If the uploads are for a single case (e.g., one checklist PDF or one case's screenshots), return a 1-element "cases" array.
+- If a file-folder photo shows multiple deceased names, create one entry in "cases" for EACH visible deceased name, and cross-reference each person against the weekly schedule book and any uploaded checklists.
+- If a weekly schedule book shows multiple cases (and no file-folder photo narrows them down), create one entry in "cases" for each distinct case on the schedule.
+- If the uploads are for a single case, return a 1-element "cases" array.
 
-STRICT ITEM MARKING RULES (CRITICAL — FOLLOW EXACTLY):
-Each Contract Needs item has status "need" (will be CIRCLED on the form) or "na" (will have a SLASH drawn through it). Omit items that are already completed or where there is no clear evidence either way.
+STRICT ITEM MARKING RULES:
+Each Contract Needs item has status "need" (CIRCLED on the form) or "na" (SLASH drawn through it). Omit items that are already completed or where there is no clear evidence either way.
 - Mark status = "need" ONLY for items that are:
-  (a) partially filled / started on a checklist (e.g., an urn/casket/vault model or price is listed, or "Ordered" is stamped, without final completion), OR
-  (b) clearly apply to THIS specific service and are still incomplete (e.g., calling hours or funeral service is scheduled and clergy/cemetery/staff/hearse/limo/obit/DC/Tukios/memorial package clearly applies to this case and is not yet initialed/stamped done; or Veteran = Yes with Military Honors/Flag/VA Marker not yet completed).
-- NEVER generically mark "need" for items that may or may not apply depending on the service! When uncertain or not mentioned, OMIT the item (do not guess "need").
+  (a) partially filled / started on a checklist (e.g., a merchandise row has a charge or "Ordered" without final completion), OR
+  (b) clearly apply to THIS specific service and are still incomplete (e.g., scheduled calling hours/funeral/clergy/cemetery/obit/DC/Tukios/memorial package clearly applies to this case and is not yet initialed/stamped done; or Veteran = Yes with Military Honors/Flag/VA Marker not yet completed).
+- NEVER generically mark "need" for items that may or may not apply depending on the service! When uncertain or not mentioned, OMIT the item.
 - Mark status = "na" (slash through) ONLY when the documents clearly show that item does NOT apply to this case:
   - Veteran = No -> military_honors, flag_app, va_marker = "na".
   - Direct cremation / no visitation or services -> order_casket, order_vault, order_limo, order_hearse, cemetery_equip, hairdresser, verify_clergy, contact_cemetery = "na" (unless cemetery/clergy is explicitly used).
   - Burial with no cremation -> order_urn = "na" (and engraving = "na" if no urn/engraving applies).
   - No graveside / no cemetery burial -> order_vault, cemetery_equip = "na".
-  - If an item is already clearly completed/initialed/stamped done on the checklist, OMIT it (neither "need" nor "na").
+  - If an item is already clearly completed/initialed/stamped done on the checklist, OMIT it.
 
 EXACT ITEM IDS:
 - verify_clergy: Verify Clergy
 - contact_cemetery: Contact Cemetery
-- assign_staff: Assign support staff for work needed
-- order_urn: Order Urn (model) [put model in text]
-- engraving: Engraving? (what) [put engraving details in text]
-- order_casket: Order Casket (model) [put model in text]
-- order_vault: Order Vault (model) [put model in text]
+- assign_staff: Assign support staff for work needed [ONLY item that may have "text": pink-highlighted staff names from schedule book]
+- order_urn: Order Urn (model)
+- engraving: Engraving? (what)
+- order_casket: Order Casket (model)
+- order_vault: Order Vault (model)
 - order_limo: Order Limo 10 Pass.
 - order_hearse: Order Hearse
 - cemetery_equip: Order Cemetery Equip. (Device/ Tent/ Chairs) [subs: "device", "tent", "chairs"]
-- military_honors: Military Honors (Branch) [put branch in text]
+- military_honors: Military Honors (Branch)
 - flag_app: Flag Application
 - va_marker: VA Marker Application
 - ss_form: Social Security Form to be sent
 - obit_paper: Obituary needs to be sent to paper
 - obit_online: Obituary needs to be posted online
 - clergy_record: Clergy Record
-- hairdresser: Hairdresser - preferred by when? [put day/time in text]
+- hairdresser: Hairdresser - preferred by when?
 - memorial_package: Memorial Package: Basic or Personal series [subs: "basic", "personal"]
 - prayer_cards_dvd: Prayer Cards/Acknowledgement Cards/DVD [subs: "prayer_cards", "ack_cards", "dvd"]
 - tukios_link: Tukios link needs to be sent
@@ -105,13 +132,12 @@ EXACT ITEM IDS:
 - notify_dr_dc: Notify Dr. for Death Certificate
 - complete_dc: Complete Death Certificate
 - file_dc: File Death Certificate
-- gratuities: Gratuities Needed (Who & Amount) [put who & amount in text]
+- gratuities: Gratuities Needed (Who & Amount)
 
 FORMATTING:
-- Never invent names, dates, times, locations, or models not present in the uploads or notes.
-- Keep Day concise (e.g. "Mon 12/28" or "Tuesday 12/29"), Time concise (e.g. "4-7 PM" or "10:00 AM").
-- Put anything the family is expected to drop off (clothing, pictures, payment, DD-214, jewelry, etc.) in dropoff.
-- Give each marked item a short 3-8 word reason (e.g. "Urn listed, not yet completed" or "Veteran = No on checklist").
+- Never invent names, dates, times, or locations not present in the uploads or notes.
+- Keep Day concise (e.g. "Mon 12/28" or "Tue 12/29"), Time concise (e.g. "4-7 PM" or "10:00 AM").
+- Give each marked item a short 3-8 word reason.
 - Give each case a concise 1-sentence summary_note."""
 
 _HEADER_SCHEMA = {
@@ -123,7 +149,7 @@ _ITEM_SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "id": {"type": "STRING", "enum": list(ITEM_IDS)},
-        "status": {"type": "STRING", "enum": ["need", "na"]},
+        "status": {"type": "STRING", "enum": ["need", "na", "none"]},
         "text": {"type": "STRING"},
         "subs": {"type": "ARRAY", "items": {"type": "STRING"}},
         "reason": {"type": "STRING"},
@@ -156,6 +182,13 @@ def _clean_str(val, limit: int = 200) -> str:
     return " ".join(str(val or "").split())[:limit]
 
 
+def _clean_graveside(val) -> str:
+    s = _clean_str(val, 120)
+    if not s or _GRAVESIDE_EMPTY_RE.match(s):
+        return ""
+    return s
+
+
 def postprocess(raw: dict) -> list[dict]:
     cases_in = raw.get("cases") if isinstance(raw, dict) else None
     if not isinstance(cases_in, list):
@@ -167,6 +200,7 @@ def postprocess(raw: dict) -> list[dict]:
             continue
         hdr_raw = c.get("header") if isinstance(c.get("header"), dict) else {}
         header = {k: _clean_str(hdr_raw.get(k), 120) for k in HEADER_KEYS}
+        header["graveside"] = _clean_graveside(header.get("graveside"))
         items = {}
         for it in (c.get("items") or []):
             if not isinstance(it, dict):
@@ -175,9 +209,11 @@ def postprocess(raw: dict) -> list[dict]:
             if iid not in valid_ids:
                 continue
             status = str(it.get("status") or "").strip().lower()
-            if status not in ("need", "na"):
+            if status not in ("need", "na", "none"):
                 continue
-            text = _clean_str(it.get("text"), 240)
+            # Only assign_staff may keep autofilled text (pink-highlighted staff from schedule book).
+            # All other item text boxes stay completely blank so the user never has to erase them.
+            text = _clean_str(it.get("text"), 180) if iid == "assign_staff" else ""
             reason = _clean_str(it.get("reason"), 100)
             allowed_subs = SUB_OPTIONS.get(iid, ())
             subs_raw = it.get("subs") if isinstance(it.get("subs"), list) else []
@@ -186,10 +222,13 @@ def postprocess(raw: dict) -> list[dict]:
             if status == "na":
                 text = ""
                 subs = []
+            if status == "none" and not text:
+                continue
             items[iid] = {"status": status, "text": text, "subs": subs, "reason": reason}
-        dropoff = " ".join(str(c.get("dropoff") or "").split())[:500]
+        # Always leave dropoff blank on autofill
+        dropoff = ""
         summary_note = _clean_str(c.get("summary_note"), 220)
-        if any(header.values()) or items or dropoff:
+        if any(header.values()) or items:
             out.append({
                 "header": header,
                 "items": items,
@@ -204,8 +243,9 @@ async def autofill(text: str, files: list | None = None) -> list[dict]:
     parts = [f"Today is {now.strftime('%A %m/%d/%Y')}, local time {now.strftime('%-I:%M %p')} (Eastern)."]
     if files:
         parts.append(
-            f"Analyze the {len(files)} attached file(s) (photos of case file folders, weekly service schedule, "
-            "screenshots, and/or Case Record Checklist PDFs) and populate the Contract Needs form(s)."
+            f"Analyze the {len(files)} attached file(s) (photos of case file folders, weekly schedule book, "
+            "screenshots, and/or Case Record Checklist PDFs) and populate the Contract Needs form(s). "
+            "Read the weekly schedule book carefully for exact service details and pink-highlighted staff working above each service."
         )
     if text:
         parts.append(f'Additional notes from the funeral director:\n"""\n{text}\n"""')

@@ -135,7 +135,7 @@
     row.classList.toggle("na", is.status === "na");
     const rsn = $("rsn_" + id);
     if (rsn) {
-      if (is.reason && is.status !== "none") {
+      if (is.reason && (is.status !== "none" || is.text)) {
         rsn.textContent = is.reason;
         rsn.classList.remove("hide");
       } else {
@@ -270,7 +270,7 @@
     const id = inp.dataset.itText;
     const is = itemState(id);
     is.text = inp.value;
-    if (inp.value.trim() && is.status === "none") is.status = "need";
+    if (inp.value.trim() && is.status === "none" && id !== "assign_staff") is.status = "need";
     dirty = true;
     paintItem(id); paintCounts(); schedulePreview();
   });
@@ -341,7 +341,7 @@
           const dataUrl = await readAsDataUrl(f);
           stagedFiles.push({ name: f.name || "Checklist.pdf", isPdf: true, dataUrl });
         } else {
-          const dataUrl = await window.FBUI.compress(f, 1800);
+          const dataUrl = await window.FBUI.compress(f, 2400, 0.88);
           stagedFiles.push({ name: f.name || "Photo.jpg", isPdf: false, dataUrl });
         }
         renderChips();
@@ -425,7 +425,7 @@
 
   // ---------- PDF generation & sharing (file-only for iOS!) ----------
   function loadAssets() {
-    if (!pdfBytesP) pdfBytesP = fetch("/static/contract-needs/form.pdf?v=1").then(r => r.arrayBuffer());
+    if (!pdfBytesP) pdfBytesP = fetch("/static/contract-needs/form.pdf?v=2").then(r => r.arrayBuffer());
     if (!fontBytesP) fontBytesP = fetch("/static/fcs/Caveat-Medium.ttf").then(r => r.arrayBuffer());
     return Promise.all([pdfBytesP, fontBytesP]);
   }
@@ -466,7 +466,7 @@
           <button type="button" class="sec" id="dl">Download</button>
         </div>
         <div class="pv-frame-1" style="margin-top:14px">
-          <img src="/static/contract-needs/page-1.png?v=1" alt="Contract Needs preview">
+          <img src="/static/contract-needs/page-1.png?v=2" alt="Contract Needs preview">
           <svg viewBox="0 0 ${MAP.page.w} ${MAP.page.h}" preserveAspectRatio="xMidYMid meet">${svgInner}</svg>
         </div>
       </div>`;

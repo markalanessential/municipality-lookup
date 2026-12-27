@@ -96,7 +96,16 @@ window.CONTRACT_NEEDS_MAP = {
         "y0": 301.5,
         "x1": 239.44,
         "y1": 315.5
-      }
+      },
+      "lines": [
+        {
+          "x0": 76.0,
+          "x1": 304.0,
+          "base": 326.8
+        }
+      ],
+      "placeholder": "Staff working (from pink highlights)",
+      "font_size": 10.6
     },
     {
       "id": "order_urn",

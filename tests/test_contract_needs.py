@@ -44,20 +44,32 @@ def test_postprocess_multicase_and_strict_cleanup():
     raw = {
         "cases": [
             {
-                "header": {"deceased": "John A. Smith", "case_number": "26-104", "ch_day": "Tue 12/29"},
+                "header": {
+                    "deceased": "John A. Smith",
+                    "case_number": "26-104",
+                    "ch_day": "Tue 12/29",
+                    "graveside": "Not listed",
+                },
                 "items": [
+                    {"id": "assign_staff", "status": "none", "text": "Mark, Dave, Sarah", "reason": "Pink-highlighted staff on schedule"},
                     {"id": "order_urn", "status": "need", "text": "Mahogany Classic", "reason": "Ordered, not paid"},
                     {"id": "cemetery_equip", "status": "need", "subs": ["device", "chairs", "bogus"]},
                     {"id": "military_honors", "status": "na", "text": "should clear", "subs": ["x"], "reason": "Veteran = No"},
+                    {"id": "verify_clergy", "status": "none", "text": ""},
                     {"id": "not_a_real_item", "status": "need"},
                 ],
                 "dropoff": "Clothing and family photos",
                 "summary_note": "Matched Smith from folder + Tuesday schedule.",
             },
             {
-                "header": {"deceased": "Mary Jones", "fs_day": "Wed 12/30", "fs_time": "11:00 AM"},
+                "header": {
+                    "deceased": "Mary Jones",
+                    "fs_day": "Wed 12/30",
+                    "fs_time": "11:00 AM",
+                    "graveside": "White Chapel, Wed 12/30 11:30 AM",
+                },
                 "items": [{"id": "verify_clergy", "status": "need", "reason": "Clergy not verified"}],
-                "dropoff": "",
+                "dropoff": "Some dropoff",
                 "summary_note": "Matched Jones from weekly schedule.",
             },
         ]
@@ -66,12 +78,29 @@ def test_postprocess_multicase_and_strict_cleanup():
     assert len(cases) == 2
     c0 = cases[0]
     assert c0["header"]["deceased"] == "John A. Smith"
+    assert c0["header"]["graveside"] == ""
+    assert c0["dropoff"] == ""
+    assert c0["items"]["assign_staff"] == {
+        "status": "none",
+        "text": "Mark, Dave, Sarah",
+        "subs": [],
+        "reason": "Pink-highlighted staff on schedule",
+    }
     assert c0["items"]["order_urn"]["status"] == "need"
-    assert c0["items"]["order_urn"]["text"] == "Mahogany Classic"
+    assert c0["items"]["order_urn"]["text"] == ""
     assert c0["items"]["cemetery_equip"]["subs"] == ["device", "chairs"]
     assert c0["items"]["military_honors"] == {"status": "na", "text": "", "subs": [], "reason": "Veteran = No"}
+    assert "verify_clergy" not in c0["items"]
     assert "not_a_real_item" not in c0["items"]
     assert cases[1]["header"]["deceased"] == "Mary Jones"
+    assert cases[1]["header"]["graveside"] == "White Chapel, Wed 12/30 11:30 AM"
+    assert cases[1]["dropoff"] == ""
+
+
+@pytest.mark.parametrize("bad", ["None", "N/A", "na", "No", "Not listed", "No graveside", "No graveside service", "TBD", "Unknown", "-", "—"])
+def test_graveside_placeholder_stripped(bad):
+    cases = contract_needs.postprocess({"cases": [{"header": {"deceased": "Test", "graveside": bad}, "items": []}]})
+    assert cases[0]["header"]["graveside"] == ""
 
 
 def test_contract_needs_routes(monkeypatch):

@@ -60,7 +60,7 @@
       im.src = url;
     });
   }
-  async function compress(file, maxSide) {
+  async function compress(file, maxSide, quality) {
     maxSide = maxSide || 1600;
     let src, cleanup = () => {};
     try {
@@ -78,7 +78,7 @@
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(src, 0, 0, c.width, c.height);
     cleanup();
-    return c.toDataURL("image/jpeg", 0.82);
+    return c.toDataURL("image/jpeg", quality || 0.82);
   }
 
   // container: element for thumbnails. input: <input type=file>. onError(msg)
