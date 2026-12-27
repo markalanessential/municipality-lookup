@@ -54,7 +54,7 @@ def _quota_kind(r) -> str:
     return ""
 
 
-async def generate_json(system: str, user: str, schema: dict, images=None, timeout: float = 50.0) -> dict:
+async def generate_json(system: str, user: str, schema: dict, images=None, timeout: float = 50.0, models=None, attempt_timeout: float = ATTEMPT_TIMEOUT) -> dict:
     """images: list of (mime_type, bytes)."""
     global _client
     key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -72,9 +72,9 @@ async def generate_json(system: str, user: str, schema: dict, images=None, timeo
     }
     start = time.monotonic()
     reasons = []  # per-model failure kinds
-    for m in MODELS:
+    for m in (models or MODELS):
         for attempt in range(2):
-            left = min(ATTEMPT_TIMEOUT, TOTAL_BUDGET - (time.monotonic() - start))
+            left = min(attempt_timeout, TOTAL_BUDGET - (time.monotonic() - start))
             if left < 8:
                 reasons.append("timeout")
                 break

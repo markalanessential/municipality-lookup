@@ -133,3 +133,23 @@ def test_contract_needs_routes(monkeypatch):
         data = r_ok.json()
         assert len(data["cases"]) == 1
         assert data["cases"][0]["header"]["deceased"] == "Robert Miller"
+
+
+def test_gratuities_text_kept_only_when_need_and_rules_in_prompt():
+    raw = {
+        "cases": [
+            {
+                "header": {"deceased": "Alice Brown"},
+                "items": [
+                    {"id": "gratuities", "status": "need", "text": "Pastor Smith $200", "reason": "Ck. Req. blank"},
+                    {"id": "order_casket", "status": "need", "text": "Should be blank"},
+                ],
+            }
+        ]
+    }
+    cases = contract_needs.postprocess(raw)
+    assert cases[0]["items"]["gratuities"]["text"] == "Pastor Smith $200"
+    assert cases[0]["items"]["order_casket"]["text"] == ""
+    assert "Brockton" in contract_needs.SYSTEM
+    assert "Ck. Req." in contract_needs.SYSTEM
+    assert "pink" in contract_needs.SYSTEM.lower()
