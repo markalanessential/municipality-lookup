@@ -119,17 +119,15 @@ MULTI-CASE RULES:
 - If the uploads are for a single case, return a 1-element "cases" array.
 
 STRICT ITEM MARKING RULES:
-Each Contract Needs item has status "need" (CIRCLED on the form) or "na" (SLASH drawn through it). Omit items that are already completed or where there is no clear evidence either way.
-- Mark status = "need" ONLY for items that are:
-  (a) partially filled / started on a checklist (e.g., an urn/casket/vault row has a charge or "Ordered" without final completion — EXCEPT Brockton rental casket), OR
-  (b) clearly apply to THIS specific service and are still incomplete (e.g., scheduled calling hours/funeral/clergy/cemetery/obit/DC/Tukios/memorial package clearly applies to this case and is not yet initialed/stamped done; or Veteran = Yes with Military Honors/Flag/VA Marker not yet completed).
-- NEVER generically mark "need" for items that may or may not apply depending on the service! When uncertain or not mentioned, OMIT the item.
-- Mark status = "na" (slash through) ONLY when the documents clearly show that item does NOT apply to this case:
+Each Contract Needs item has status:
+- "need" (CIRCLED on the form): ONLY for items that are (a) partially filled / started on a checklist (e.g., an urn/casket/vault row has a charge or "Ordered" without final completion — EXCEPT Brockton rental casket), OR (b) clearly apply to THIS specific service and are NOT yet initialed/completed (e.g., scheduled calling hours/funeral/clergy/cemetery/obit/DC/Tukios/memorial package not yet initialed; or Veteran = Yes with Military Honors/Flag/VA Marker not yet completed).
+- "done" (CHECKMARK ✓ on the form — NO wording): On the Case Record Checklist, **initials and/or a date in the column to the right of a task** (or under Ordered/Paid/Ck. Req. as applicable) means that task is **already completed**. Mark those completed tasks as status = "done" (with text = "" and reason = "") so a simple blue checkmark ✓ is drawn beside the item on Contract Needs — do NOT include extra wording!
+- "na" (SLASH / through the item): ONLY when the documents clearly show that item does NOT apply to this case:
   - Veteran = No -> military_honors, flag_app, va_marker = "na".
   - Direct cremation / no visitation or services -> order_casket, order_vault, order_limo, order_hearse, cemetery_equip, hairdresser, verify_clergy, contact_cemetery = "na" (unless cemetery/clergy is explicitly used).
   - Burial with no cremation -> order_urn = "na" (and engraving = "na" if no urn/engraving applies).
   - No graveside / no cemetery burial -> order_vault, cemetery_equip = "na".
-  - If an item is already clearly completed/initialed/stamped done on the checklist (including Ck. Req. initialed for gratuities), OMIT it.
+- OMIT (leave "none"): NEVER generically mark "need" for items that may or may not apply depending on the service! When uncertain or not indicated either way, OMIT the item.
 
 EXACT ITEM IDS:
 - verify_clergy: Verify Clergy
@@ -174,7 +172,7 @@ _ITEM_SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "id": {"type": "STRING", "enum": list(ITEM_IDS)},
-        "status": {"type": "STRING", "enum": ["need", "na", "none"]},
+        "status": {"type": "STRING", "enum": ["need", "done", "na", "none"]},
         "text": {"type": "STRING"},
         "subs": {"type": "ARRAY", "items": {"type": "STRING"}},
         "reason": {"type": "STRING"},
@@ -234,7 +232,7 @@ def postprocess(raw: dict) -> list[dict]:
             if iid not in valid_ids:
                 continue
             status = str(it.get("status") or "").strip().lower()
-            if status not in ("need", "na", "none"):
+            if status not in ("need", "done", "na", "none"):
                 continue
             # Only assign_staff (pink-highlighted staff) and gratuities (unwritten honorarium when status == "need")
             # retain autofilled text; all other item text boxes stay completely blank.
@@ -252,6 +250,11 @@ def postprocess(raw: dict) -> list[dict]:
             if status == "na":
                 text = ""
                 subs = []
+            elif status == "done":
+                if iid != "assign_staff":
+                    text = ""
+                subs = []
+                reason = ""
             if status == "none" and not text:
                 continue
             items[iid] = {"status": status, "text": text, "subs": subs, "reason": reason}

@@ -118,7 +118,7 @@
                 <div class="cn-reason hide" id="rsn_${id}"></div>
               </div>
             </div>
-            <button type="button" class="na-btn" data-toggle-na="${id}" aria-label="Slash N/A for ${it.label}">/ N/A</button>
+            <div class="cn-btns"><button type="button" class="done-btn" data-toggle-done="${id}" aria-label="Check completed for ${it.label}" title="Completed (checkmark)">✓</button><button type="button" class="na-btn" data-toggle-na="${id}" aria-label="Slash N/A for ${it.label}">/ N/A</button></div>
           </div>
           ${subHtml}
         </div>`;
@@ -132,7 +132,10 @@
     if (!row) return;
     const is = itemState(id);
     row.classList.toggle("need", is.status === "need");
+    row.classList.toggle("done", is.status === "done");
     row.classList.toggle("na", is.status === "na");
+    const dot = row.querySelector(".cn-dot");
+    if (dot) dot.textContent = is.status === "done" ? "✓" : "○";
     const rsn = $("rsn_" + id);
     if (rsn) {
       if (is.reason && (is.status !== "none" || is.text)) {
@@ -152,16 +155,18 @@
 
   function paintCounts() {
     SECTIONS.forEach((sec, si) => {
-      let needCnt = 0, naCnt = 0;
+      let needCnt = 0, doneCnt = 0, naCnt = 0;
       for (const id of sec.ids) {
         const st = (cur().items[id] && cur().items[id].status) || "none";
         if (st === "need") needCnt++;
+        else if (st === "done") doneCnt++;
         else if (st === "na") naCnt++;
       }
       const el = $("cnt_" + si);
       if (el) {
         const parts = [];
         if (needCnt) parts.push(`${needCnt} circled`);
+        if (doneCnt) parts.push(`${doneCnt} ✓`);
         if (naCnt) parts.push(`${naCnt} N/A`);
         el.textContent = parts.length ? parts.join(" · ") : "0";
       }
@@ -230,6 +235,16 @@
   });
 
   $("sections").addEventListener("click", e => {
+    const doneBtn = e.target.closest("[data-toggle-done]");
+    if (doneBtn) {
+      const id = doneBtn.dataset.toggleDone;
+      const is = itemState(id);
+      is.status = is.status === "done" ? "none" : "done";
+      is.reason = "";
+      dirty = true;
+      paintItem(id); paintCounts(); schedulePreview();
+      return;
+    }
     const naBtn = e.target.closest("[data-toggle-na]");
     if (naBtn) {
       const id = naBtn.dataset.toggleNa;
@@ -397,7 +412,7 @@
         Object.assign(fc.header, c.header || {});
         for (const [iid, iv] of Object.entries(c.items || {})) {
           fc.items[iid] = {
-            status: iv.status === "need" || iv.status === "na" ? iv.status : "none",
+            status: (iv.status === "need" || iv.status === "done" || iv.status === "na") ? iv.status : "none",
             text: iv.text || "",
             subs: Array.isArray(iv.subs) ? iv.subs.slice() : [],
             reason: iv.reason || "",
@@ -425,7 +440,7 @@
 
   // ---------- PDF generation & sharing (file-only for iOS!) ----------
   function loadAssets() {
-    if (!pdfBytesP) pdfBytesP = fetch("/static/contract-needs/form.pdf?v=2").then(r => r.arrayBuffer());
+    if (!pdfBytesP) pdfBytesP = fetch("/static/contract-needs/form.pdf?v=3").then(r => r.arrayBuffer());
     if (!fontBytesP) fontBytesP = fetch("/static/fcs/Caveat-Medium.ttf").then(r => r.arrayBuffer());
     return Promise.all([pdfBytesP, fontBytesP]);
   }
@@ -466,7 +481,7 @@
           <button type="button" class="sec" id="dl">Download</button>
         </div>
         <div class="pv-frame-1" style="margin-top:14px">
-          <img src="/static/contract-needs/page-1.png?v=2" alt="Contract Needs preview">
+          <img src="/static/contract-needs/page-1.png?v=3" alt="Contract Needs preview">
           <svg viewBox="0 0 ${MAP.page.w} ${MAP.page.h}" preserveAspectRatio="xMidYMid meet">${svgInner}</svg>
         </div>
       </div>`;

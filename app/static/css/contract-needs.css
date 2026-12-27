@@ -62,3 +62,12 @@
 .pv-frame-1{position:relative;width:100%;background:#fff;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line)}
 .pv-frame-1 img{display:block;width:100%;height:auto}
 .pv-frame-1 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* Completed (checkmark) state */
+.cn-btns{display:flex;align-items:center;gap:6px;flex:none}
+.done-btn{flex:none;padding:8px 11px;border-radius:10px;background:#f8fafc;color:#5b6578;border:1.5px solid #d5e0e3;font-size:.88rem;font-weight:800;min-width:40px}
+.done-btn:hover{background:#eef1fb;color:#1a2a6c;border-color:#b9c2e6}
+.cn-it.done .done-btn{background:#1a2a6c;color:#fff;border-color:#1a2a6c}
+.cn-it.done .cn-dot{border-color:#1a2a6c;background:#eef1fb;color:#1a2a6c}
+.cn-it.done .cn-lbl{color:#334155}
+.lg-chk{font-weight:800;color:#1a2a6c;font-size:.95rem;line-height:1}

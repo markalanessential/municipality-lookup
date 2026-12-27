@@ -153,3 +153,20 @@ def test_gratuities_text_kept_only_when_need_and_rules_in_prompt():
     assert "Brockton" in contract_needs.SYSTEM
     assert "Ck. Req." in contract_needs.SYSTEM
     assert "pink" in contract_needs.SYSTEM.lower()
+
+
+def test_done_status_preserves_check_only_no_wording():
+    raw = {
+        "cases": [
+            {
+                "header": {"deceased": "Carl Evans"},
+                "items": [
+                    {"id": "obit_online", "status": "done", "text": "Posted 12/26 MD", "reason": "Initialed in right column"},
+                    {"id": "notify_dr_dc", "status": "done"},
+                ],
+            }
+        ]
+    }
+    cases = contract_needs.postprocess(raw)
+    assert cases[0]["items"]["obit_online"] == {"status": "done", "text": "", "subs": [], "reason": ""}
+    assert cases[0]["items"]["notify_dr_dc"] == {"status": "done", "text": "", "subs": [], "reason": ""}
