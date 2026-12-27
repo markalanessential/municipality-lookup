@@ -440,7 +440,7 @@
 
   // ---------- PDF generation & sharing (file-only for iOS!) ----------
   function loadAssets() {
-    if (!pdfBytesP) pdfBytesP = fetch("/static/contract-needs/form.pdf?v=3").then(r => r.arrayBuffer());
+    if (!pdfBytesP) pdfBytesP = fetch("/static/contract-needs/form.pdf?v=4").then(r => r.arrayBuffer());
     if (!fontBytesP) fontBytesP = fetch("/static/fcs/Caveat-Medium.ttf").then(r => r.arrayBuffer());
     return Promise.all([pdfBytesP, fontBytesP]);
   }
@@ -481,7 +481,7 @@
           <button type="button" class="sec" id="dl">Download</button>
         </div>
         <div class="pv-frame-1" style="margin-top:14px">
-          <img src="/static/contract-needs/page-1.png?v=3" alt="Contract Needs preview">
+          <img src="/static/contract-needs/page-1.png?v=4" alt="Contract Needs preview">
           <svg viewBox="0 0 ${MAP.page.w} ${MAP.page.h}" preserveAspectRatio="xMidYMid meet">${svgInner}</svg>
         </div>
       </div>`;

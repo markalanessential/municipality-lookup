@@ -80,7 +80,7 @@ SYSTEM = """You are assisting a New York funeral director (New Comer Cremations 
 You will receive one or more uploaded photos, screenshots, and/or PDFs (plus optional typed notes). Read EVERY handwritten and printed entry carefully. These typically include:
 1. A photo of physical case file folders with deceased names written at the top — these identify which cases need Contract Needs forms this week.
 2. A photo of the **weekly schedule book** (columns/rows by day and date) containing the exact service details and pink-highlighted staff for each case.
-3. Filled or partially filled **Case Record Checklists** (PDF or photo/screenshot) or contract screenshots.
+3. Filled or partially filled **Case Record Checklists** (PDF or photo/screenshot), **First Call Sheets**, or contract screenshots.
 
 SCHEDULE BOOK EXTRACTION (CRITICAL — READ CAREFULLY):
 - Carefully read the day-of-week and date headers in the weekly schedule book and match EACH deceased person's name to their exact entry (or entries across multiple days, e.g., Calling Hours on Tuesday and Funeral Service on Wednesday).
@@ -108,10 +108,18 @@ CASE RECORD CHECKLIST DOMAIN RULES (CRITICAL — FOLLOW EXACTLY):
    - New Comer already has the **Brockton** rental casket in-house and NEVER orders it.
    - If the checklist or contract lists "Brockton" or a rental casket, do NOT mark "order_casket" as "need" (omit it completely).
 
-TEXT BOXES ON AUTOFILL (CRITICAL):
+PRE-ARRANGEMENT CALLS & BOTTOM NOTES ("dropoff") (CRITICAL):
+- **Pre-arrangement calls (not met with yet):** Some cases in the file folders, schedule book, or First Call Sheets are calls the funeral home has NOT met with yet, with arrangements scheduled. Still create a Contract Needs entry for each such call with their Deceased Name (and Case Number if shown), and put into "dropoff" (the bottom notes section):
+  1. Scheduled **arrangement day & time** (e.g., "Arrangements: Mon 12/28 at 10:00 AM"),
+  2. **Who is coming in** to make arrangements (name and relationship from the First Call Sheet or schedule),
+  3. **Any actual notes written on the First Call Sheet** (concise/verbatim, never invented).
+  Do NOT invent Calling Hours / Funeral / Graveside times or guess circles/slashes for a call whose arrangements haven't happened yet.
+- **Funeral director's typed notes:** Whenever the funeral director provides typed notes, ALWAYS include those notes in "dropoff" for the matching case (or for the single case if only one case is returned).
+- **Anti-hallucination rule for "dropoff":** NEVER invent generic family drop-off items (like "Clothing, pictures, payment") if they were NOT explicitly written on the uploaded documents or typed by the user! If neither the user typed notes nor the documents explicitly contain arrangement details / First Call Sheet notes / specific drop-off items, return dropoff = "".
+
+ITEM TEXT BOXES ON AUTOFILL (CRITICAL):
 - Do NOT put text into ANY other item's "text" field (leave text = "" for order_urn, engraving, order_casket, order_vault, military_honors, hairdresser). The funeral director fills those in himself and does not want to erase prefilled text.
 - ONLY "assign_staff" (pink-highlighted staff from schedule book) and "gratuities" (unwritten honorarium/gratuity where Ck. Req. is blank) may have "text".
-- Do NOT put any text into "dropoff" — ALWAYS return dropoff = "".
 
 MULTI-CASE RULES:
 - If a file-folder photo shows multiple deceased names, create one entry in "cases" for EACH visible deceased name, and cross-reference each person against the weekly schedule book and any uploaded checklists.
@@ -205,6 +213,16 @@ def _clean_str(val, limit: int = 200) -> str:
     return " ".join(str(val or "").split())[:limit]
 
 
+_DROPOFF_GENERIC_RE = re.compile(
+    r"^(?:"
+    r"none|n/?a|no|nil|null|tbd|unknown|not\s+listed|none\s+listed|"
+    r"clothing,?\s*pictures,?\s*payment(?:,?\s*etc\.?)?|"
+    r"[-–—./\s]+"
+    r")$",
+    re.IGNORECASE,
+)
+
+
 def _clean_graveside(val) -> str:
     s = _clean_str(val, 120)
     if not s or _GRAVESIDE_EMPTY_RE.match(s):
@@ -212,7 +230,14 @@ def _clean_graveside(val) -> str:
     return s
 
 
-def postprocess(raw: dict) -> list[dict]:
+def _clean_dropoff(val) -> str:
+    s = _clean_str(val, 500)
+    if not s or _DROPOFF_GENERIC_RE.match(s):
+        return ""
+    return s
+
+
+def postprocess(raw: dict, user_notes: str = "") -> list[dict]:
     cases_in = raw.get("cases") if isinstance(raw, dict) else None
     if not isinstance(cases_in, list):
         cases_in = []
@@ -258,16 +283,37 @@ def postprocess(raw: dict) -> list[dict]:
             if status == "none" and not text:
                 continue
             items[iid] = {"status": status, "text": text, "subs": subs, "reason": reason}
-        # Always leave dropoff blank on autofill
-        dropoff = ""
+        dropoff = _clean_dropoff(c.get("dropoff"))
         summary_note = _clean_str(c.get("summary_note"), 220)
-        if any(header.values()) or items:
+        if any(header.values()) or items or dropoff:
             out.append({
                 "header": header,
                 "items": items,
                 "dropoff": dropoff,
                 "summary_note": summary_note,
             })
+
+    # Deterministic guarantee: never lose notes the funeral director typed into the notes box
+    un = _clean_str(user_notes, 500)
+    if un and out:
+        if len(out) == 1:
+            cur_d = out[0]["dropoff"]
+            if not cur_d:
+                out[0]["dropoff"] = un
+            elif un.lower() not in cur_d.lower():
+                out[0]["dropoff"] = (cur_d + " | " + un)[:500]
+        elif not any(c["dropoff"] for c in out):
+            # Attach to any case whose surname appears in user_notes, else first case
+            matched = False
+            un_low = un.lower()
+            for c in out:
+                nm = c["header"].get("deceased", "").strip()
+                parts = [p.strip(",.") for p in nm.split() if len(p.strip(",.")) >= 3]
+                if parts and parts[-1].lower() in un_low:
+                    c["dropoff"] = un
+                    matched = True
+            if not matched:
+                out[0]["dropoff"] = un
     return out
 
 
@@ -294,4 +340,4 @@ async def autofill(text: str, files: list | None = None) -> list[dict]:
         models=VISION_MODELS,
         attempt_timeout=35.0,
     )
-    return postprocess(raw if isinstance(raw, dict) else {})
+    return postprocess(raw if isinstance(raw, dict) else {}, user_notes=text)

@@ -58,7 +58,7 @@ def test_postprocess_multicase_and_strict_cleanup():
                     {"id": "verify_clergy", "status": "none", "text": ""},
                     {"id": "not_a_real_item", "status": "need"},
                 ],
-                "dropoff": "Clothing and family photos",
+                "dropoff": "Clothing, pictures, payment",
                 "summary_note": "Matched Smith from folder + Tuesday schedule.",
             },
             {
@@ -69,7 +69,7 @@ def test_postprocess_multicase_and_strict_cleanup():
                     "graveside": "White Chapel, Wed 12/30 11:30 AM",
                 },
                 "items": [{"id": "verify_clergy", "status": "need", "reason": "Clergy not verified"}],
-                "dropoff": "Some dropoff",
+                "dropoff": "None",
                 "summary_note": "Matched Jones from weekly schedule.",
             },
         ]
@@ -170,3 +170,26 @@ def test_done_status_preserves_check_only_no_wording():
     cases = contract_needs.postprocess(raw)
     assert cases[0]["items"]["obit_online"] == {"status": "done", "text": "", "subs": [], "reason": ""}
     assert cases[0]["items"]["notify_dr_dc"] == {"status": "done", "text": "", "subs": [], "reason": ""}
+
+
+def test_user_notes_and_prearrangement_dropoff_preserved():
+    # Single case where Gemini omitted user_notes -> deterministically attached to dropoff
+    raw_single = {
+        "cases": [
+            {
+                "header": {"deceased": "Arthur Pendelton"},
+                "items": [],
+                "dropoff": "Arrangements: Mon 12/28 10:00 AM with daughter Susan Pendelton. First call note: family bringing DD-214.",
+            }
+        ]
+    }
+    cases = contract_needs.postprocess(raw_single, user_notes="Call cemetery Monday morning")
+    assert len(cases) == 1
+    assert "Arrangements: Mon 12/28 10:00 AM" in cases[0]["dropoff"]
+    assert "Susan Pendelton" in cases[0]["dropoff"]
+    assert "Call cemetery Monday morning" in cases[0]["dropoff"]
+
+    # Generic boilerplate stripped
+    for bad in ("None", "N/A", "Clothing, pictures, payment", "Clothing, pictures, payment, etc."):
+        c = contract_needs.postprocess({"cases": [{"header": {"deceased": "Test"}, "items": [], "dropoff": bad}]})
+        assert c[0]["dropoff"] == ""
