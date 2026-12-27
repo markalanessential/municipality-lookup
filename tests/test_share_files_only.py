@@ -7,7 +7,7 @@ JS = Path(__file__).resolve().parents[1] / "app/static/js"
 
 
 def test_share_calls_send_files_only():
-    for name in ("fcs-form.js", "ck-app.js"):
+    for name in ("fcs-form.js", "ck-app.js", "cn-app.js"):
         src = (JS / name).read_text()
         calls = re.findall(r"navigator\.share\((\{.*?\})\)", src)
         assert calls, name

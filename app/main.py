@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, beacon, fcs_parse, gemini, lookup as lk, obit, uploads
+from . import auth, beacon, contract_needs, fcs_parse, gemini, lookup as lk, obit, uploads
 
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="Funeral Buddy", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None,
@@ -105,6 +105,38 @@ async def obituary_api(request: Request):
     return _no_store_json({"obituary": text})
 
 
+
+
+@app.post("/api/contract-needs/autofill", include_in_schema=False)
+async def contract_needs_autofill(request: Request):
+    """Checklist PDFs, schedule/folder photos, screenshots -> Contract Needs case(s). Nothing is stored or logged."""
+    if not gemini.allowed(auth._ip(request)):
+        return _no_store_json({"detail": "Too many requests this hour. Try again later."}, 429)
+    try:
+        body = await request.json()
+        assert isinstance(body, dict)
+    except Exception:
+        raise HTTPException(400, "Bad request")
+    text = str(body.get("text") or "").strip()[:8000]
+    try:
+        files = uploads.decode_uploads(
+            body.get("files"),
+            allow_pdf=True,
+            max_files=8,
+            max_bytes_each=10 * 1024 * 1024,
+            max_bytes_total=18 * 1024 * 1024,
+        )
+    except uploads.UploadError as e:
+        return _no_store_json({"detail": str(e)}, 400)
+    if not files and len(text) < 5:
+        raise HTTPException(400, "Add a photo or checklist PDF, or enter some notes first.")
+    try:
+        cases = await contract_needs.autofill(text, files)
+    except gemini.AIError as e:
+        return _no_store_json({"detail": str(e)}, e.status)
+    return _no_store_json({"cases": cases})
+
+
 @app.get("/obituary", include_in_schema=False)
 async def obituary_page():
     return FileResponse(STATIC / "obituary.html", headers=NOSTORE)
@@ -161,3 +193,8 @@ async def first_call_page():
 @app.get("/checklist", include_in_schema=False)
 async def checklist_page():
     return FileResponse(STATIC / "checklist.html", headers=NOSTORE)
+
+
+@app.get("/contract-needs", include_in_schema=False)
+async def contract_needs_page():
+    return FileResponse(STATIC / "contract-needs.html", headers=NOSTORE)

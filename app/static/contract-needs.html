@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contract Needs · Funeral Buddy</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d7377">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Funeral Buddy">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/fb.css?v=1">
+<link rel="stylesheet" href="/static/css/checklist.css?v=1">
+<link rel="stylesheet" href="/static/css/contract-needs.css?v=1">
+</head>
+<body class="mode-a">
+<header><div class="wrap">
+  <a class="back" href="/">&#8592; All tools</a>
+  <div class="brand"><img class="logo" src="/static/icons/logo.svg" width="44" height="44" alt="">
+    <div><h1>Contract Needs</h1><p class="subhead">Autofill from checklists, weekly schedule, or file photos — or tap to circle &amp; slash items.</p></div></div>
+</div></header>
+
+<div class="layout">
+<main class="wrap list">
+  <!-- Autofill card -->
+  <div class="card sec-card upload-card">
+    <h3>Autofill from Photos or Checklist</h3>
+    <p class="up-sub">Take photos or upload a checklist PDF, weekly schedule, or case file folders (with names at top). Multiple files and multiple cases are supported.</p>
+    <input type="file" id="cnFiles" accept="image/*,application/pdf" multiple class="hide">
+    <div class="up-row">
+      <button type="button" class="sec" id="pickBtn">Add photos / PDFs</button>
+      <button type="button" id="autofillBtn">Analyze &amp; Autofill</button>
+    </div>
+    <div id="upChips" class="up-chips hide"></div>
+    <div class="up-note">
+      <input type="text" id="upNote" placeholder="Optional note (e.g. only include Smith and Jones)" autocomplete="off">
+    </div>
+    <div id="upPg" class="pg hide" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="pg-top"><span class="pg-txt">Reading files…</span><span class="pg-pct">0%</span></div>
+      <div class="pg-track"><div class="pg-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Multi-case switcher / autofill summary -->
+  <div id="caseBar" class="case-bar hide">
+    <div class="case-bar-hd" id="caseBarHd"></div>
+    <div class="case-pills" id="casePills"></div>
+    <p class="case-summary hide" id="caseSummary"></p>
+  </div>
+
+  <div id="msg" class="msg hide"></div>
+
+  <!-- Case & Service Plan -->
+  <div class="card sec-card">
+    <h3>Case &amp; Service Plan</h3>
+    <div class="fg">
+      <div class="f"><label for="h_deceased">Deceased Name</label><input type="text" id="h_deceased" data-h="deceased" placeholder="Full name" autocomplete="off" autocapitalize="words"></div>
+      <div class="f"><label for="h_case">Case Number</label><input type="text" id="h_case" data-h="case_number" autocomplete="off"></div>
+
+      <div class="sp-lbl">Calling Hours</div>
+      <div class="f h"><label for="h_ch_day">Day</label><input type="text" id="h_ch_day" data-h="ch_day" placeholder="e.g. Tue 12/29" autocomplete="off"></div>
+      <div class="f h"><label for="h_ch_time">Time</label><input type="text" id="h_ch_time" data-h="ch_time" placeholder="e.g. 4–7 PM" autocomplete="off"></div>
+      <div class="f h"><label for="h_ch_arr">Family arrival (time)</label><input type="text" id="h_ch_arr" data-h="ch_arrival" placeholder="e.g. 3:30 PM" autocomplete="off"></div>
+      <div class="f h"><label for="h_ch_loc">Location of Calling Hours</label><input type="text" id="h_ch_loc" data-h="ch_location" placeholder="Chapel or address" autocomplete="off" autocapitalize="words"></div>
+
+      <div class="sp-lbl">Funeral Service</div>
+      <div class="f h"><label for="h_fs_day">Day</label><input type="text" id="h_fs_day" data-h="fs_day" placeholder="e.g. Wed 12/30" autocomplete="off"></div>
+      <div class="f h"><label for="h_fs_time">Time</label><input type="text" id="h_fs_time" data-h="fs_time" placeholder="e.g. 10:00 AM" autocomplete="off"></div>
+      <div class="f h"><label for="h_fs_arr">Family arrival (time)</label><input type="text" id="h_fs_arr" data-h="fs_arrival" placeholder="e.g. 9:30 AM" autocomplete="off"></div>
+      <div class="f h"><label for="h_fs_loc">Location of Funeral Service</label><input type="text" id="h_fs_loc" data-h="fs_location" placeholder="Chapel, church, or address" autocomplete="off" autocapitalize="words"></div>
+
+      <div class="sp-lbl">Graveside Service</div>
+      <div class="f"><label for="h_graveside">Graveside Service</label><input type="text" id="h_graveside" data-h="graveside" placeholder="Cemetery, day &amp; time" autocomplete="off" autocapitalize="words"></div>
+    </div>
+
+    <div class="viewrow">
+      <span class="lab">View</span>
+      <div class="seg" id="mode"><button type="button" data-v="a" class="on">Tap list</button><button type="button" data-v="b">Live preview</button></div>
+    </div>
+    <p class="note" id="modeNote">Tap list: quick phone entry. The filled form appears when you tap “Make PDF”.</p>
+    <div class="legend">
+      <span><i class="lg-circ"></i> Tap item = Circle (needs to be done)</span>
+      <span><i class="lg-slash"></i> Tap / N/A = Slash through</span>
+    </div>
+  </div>
+
+  <!-- Checklist item sections -->
+  <div id="sections"></div>
+
+  <!-- Family drop-off notes -->
+  <div class="card sec-card">
+    <h3>Family Drop-Off Notes</h3>
+    <div class="fg">
+      <div class="f">
+        <label for="dropoff">What we should expect families to drop off (clothing, pictures, payment, etc.)</label>
+        <textarea id="dropoff" rows="4" placeholder="e.g. Suit &amp; tie, 20 family photos for DVD, DD-214, balance check…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="actionbar">
+    <button type="button" class="sec" id="reset">New case</button>
+    <button type="button" id="gen">Make PDF</button>
+  </div>
+  <div id="result" class="hide"></div>
+  <p class="note" style="margin-bottom:28px">Nothing is stored — photos and PDFs are analyzed in memory only, and the final PDF is built right on this device.</p>
+</main>
+
+<aside class="pv-wrap" id="pvWrap" aria-label="Live preview">
+  <div class="pv-frame-1">
+    <img src="/static/contract-needs/page-1.png?v=1" alt="Contract Needs form">
+    <svg id="pvSvg" viewBox="0 0 612 792" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
+</aside>
+</div>
+
+<script src="/static/js/pdf-lib.min.js"></script>
+<script src="/static/js/fontkit.umd.min.js"></script>
+<script src="/static/js/fb-ui.js?v=1"></script>
+<script src="/static/contract-needs/map.js?v=1"></script>
+<script src="/static/js/cn-core.js?v=1"></script>
+<script src="/static/js/cn-app.js?v=1"></script>
+</body>
+</html>

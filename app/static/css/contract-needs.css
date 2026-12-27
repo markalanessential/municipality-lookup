@@ -1,0 +1,64 @@
+/* Contract Needs page styles (extends fb.css + checklist.css) */
+.upload-card{background:linear-gradient(180deg,#f7fcfc 0%,#fff 100%);border-color:#cde3e4}
+.upload-card h3{color:var(--accent-dark)}
+.up-sub{margin:-4px 0 12px;font-size:.88rem;color:var(--mut);line-height:1.45}
+.up-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.up-row button{flex:1;min-width:150px;padding:12px 16px;font-size:.95rem}
+.up-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.up-chip{position:relative;display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #cde0e2;border-radius:12px;padding:5px 10px 5px 6px;font-size:.84rem;font-weight:600;color:var(--ink);max-width:100%}
+.up-chip img{width:38px;height:38px;object-fit:cover;border-radius:8px;flex:none}
+.up-chip .pdf-ic{width:38px;height:38px;border-radius:8px;background:#fef2f2;color:#b91c1c;display:grid;place-items:center;font-weight:800;font-size:.72rem;letter-spacing:.03em;flex:none;border:1px solid #fecaca}
+.up-chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.up-chip button{width:24px;height:24px;padding:0;border-radius:50%;background:#eef2f6;color:#475569;font-size:1rem;line-height:1;flex:none}
+.up-chip button:hover{background:#fee2e2;color:#b91c1c}
+.up-note{margin-top:10px}
+.up-note input{padding:10px 12px;font-size:.92rem}
+
+/* Multi-case switcher bar */
+.case-bar{background:#eef8f8;border:1.5px solid #b6dcdc;border-radius:var(--r);padding:14px 16px;margin-bottom:16px}
+.case-bar-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:.8rem;font-weight:700;color:var(--accent-dark);text-transform:uppercase;letter-spacing:.06em}
+.case-pills{display:flex;flex-wrap:wrap;gap:8px}
+.case-pill{padding:9px 14px;border-radius:999px;background:#fff;color:var(--ink);border:1.5px solid #c5d9db;font-size:.9rem;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:all .12s}
+.case-pill:hover{background:var(--accent-soft);border-color:var(--accent)}
+.case-pill.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 3px 10px rgba(13,115,119,.24)}
+.case-pill .ck{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#16a34a;color:#fff;font-size:.72rem;font-weight:800}
+.case-pill.on .ck{background:#fff;color:var(--accent-dark)}
+.case-summary{margin:10px 0 0;font-size:.86rem;color:#285052;background:rgba(255,255,255,.78);border-radius:10px;padding:8px 12px;border:1px solid #d4e8e8}
+
+/* Service plan sub-groups */
+.sp-lbl{font-size:.74rem;font-weight:800;color:#4b5a6e;text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px;grid-column:1/-1}
+
+/* 3-state Contract Needs item rows */
+.cn-it{border-top:1px solid var(--line)}
+.cn-row{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px 8px 14px}
+.cn-tap{flex:1;min-width:0;display:flex;align-items:center;gap:11px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;padding:4px 0}
+.cn-dot{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid #c3d3d6;display:grid;place-items:center;background:#fff;color:transparent;font-weight:800;font-size:.85rem;transition:all .12s}
+.cn-it.need .cn-dot{border-color:#1a2a6c;background:#eef1fb;color:#1a2a6c;box-shadow:0 0 0 2px rgba(26,42,108,.12)}
+.cn-it.na .cn-dot{border-color:#cbd5e1;background:#f8fafc;color:#94a3b8}
+.cn-txt{flex:1;min-width:0}
+.cn-lbl{font-size:.97rem;line-height:1.3;font-weight:500;color:var(--ink);transition:color .12s}
+.cn-it.need .cn-lbl{color:#1a2a6c;font-weight:600}
+.cn-it.na .cn-lbl{color:#94a3b8;text-decoration:line-through;text-decoration-color:#1a2a6c;text-decoration-thickness:2px}
+.cn-reason{font-size:.76rem;color:#476072;margin-top:2px;line-height:1.25}
+.cn-it.na .cn-reason{color:#7c8a99}
+.na-btn{flex:none;padding:8px 12px;border-radius:10px;background:#f8fafc;color:#5b6578;border:1.5px solid #d5e0e3;font-size:.8rem;font-weight:700;min-width:58px}
+.na-btn:hover{background:#eef2f6;color:var(--ink)}
+.cn-it.na .na-btn{background:#1a2a6c;color:#fff;border-color:#1a2a6c}
+.cn-sub{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px 55px}
+.cn-sub input[type=text],.cn-sub textarea{padding:9px 11px;font-size:.94rem;border-radius:10px}
+.cn-sub textarea{min-height:66px;resize:vertical}
+.sub-chip{padding:7px 13px;border-radius:999px;background:#fff;color:#334155;border:1.5px solid #cbd5e1;font-size:.84rem;font-weight:600}
+.sub-chip:hover{background:#eef1fb;border-color:#1a2a6c}
+.sub-chip.on{background:#eef1fb;color:#1a2a6c;border-color:#1a2a6c;box-shadow:inset 0 0 0 1px #1a2a6c}
+.cn-it.na .cn-sub{opacity:.45}
+
+/* Legend pills */
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:.8rem;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.lg-circ{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #1a2a6c;background:#eef1fb}
+.lg-slash{display:inline-block;width:16px;height:2px;background:#1a2a6c;transform:rotate(-16deg)}
+
+/* Single-page preview polish */
+.pv-frame-1{position:relative;width:100%;background:#fff;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line)}
+.pv-frame-1 img{display:block;width:100%;height:auto}
+.pv-frame-1 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
